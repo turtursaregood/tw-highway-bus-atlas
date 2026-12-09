@@ -550,10 +550,54 @@
                            "northbound"
                        ],
         "routes":  [
-                       "1728",
-                       "1653"
+                       "1728"
                    ],
         "note":  "國道三號龍潭交流道旁主要中繼轉乘站（亞聯 1728／歷史統聯 1653）"
+    },
+    {
+        "id":  "tyn-longtan-old",
+        "name":  "龍潭站（舊中正路站）",
+        "lat":  24.863759,
+        "lng":  121.216202,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1653"
+                   ],
+        "note":  "1653 歷史路線停靠站（龍潭中正路國光客運舊站）"
+    },
+    {
+        "id":  "hsz-qionglin",
+        "name":  "芎林站（竹林交流道）",
+        "lat":  24.769715,
+        "lng":  121.085916,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1653"
+                   ],
+        "note":  "1653 歷史路線停靠站（竹林交流道旁富林路）"
+    },
+    {
+        "id":  "hsz-zhubei-gov",
+        "name":  "竹北站（新竹縣政府）",
+        "lat":  24.826778,
+        "lng":  121.012687,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1653"
+                   ],
+        "note":  "1653 歷史路線停靠站（竹北光明六路新竹縣政府前）"
     },
     {
         "id":  "hsz-lifehub",
@@ -602,7 +646,8 @@
                        "2011",
                        "1728",
                        "5500",
-                       "3777"
+                       "3777",
+                       "1653"
                    ],
         "note":  "光復路二段近新竹交流道與陽明交大光復校區"
     },

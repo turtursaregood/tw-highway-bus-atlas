@@ -409,16 +409,16 @@ $r5500Nb = Build-CombinedPath -LegsSpec @(
 Write-Output ("  5500 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r5500Sb.distKm, $r5500Sb.simplified.Count, $r5500Nb.distKm, $r5500Nb.simplified.Count)
 
 # =====================================================================
-# 6. 1653 統聯客運（歷史停駛：板橋轉運站 <-> 中和站 <-> 國3 <-> 龍潭站 <-> 科技生活館）
+# 6. 1653 統聯客運（歷史停駛：板橋轉運站 <-> 中和站 <-> 國3 <-> 龍潭舊站 <-> 芎林 <-> 竹北 <-> 陽明交大 <-> 科技生活館）
 # =====================================================================
-Write-Output 'Building 1653 (Historical Ubus: Banqiao -> Zhonghe -> Freeway 3 -> Longtan -> HSP)...'
+Write-Output 'Building 1653 (Historical Ubus: Banqiao -> Zhonghe -> Longtan Old -> Qionglin -> Zhubei -> NYCU -> HSP)...'
 $r1653Sb = Build-CombinedPath -LegsSpec @(
-  @{ points = '121.46346,25.01489;121.4855,25.0015;121.22175,24.85650;121.00561,24.77975'; bearings = ';160,60;;' }
-) -MinKm 60 -MaxKm 95
+  @{ points = '121.46346,25.01489;121.4855,25.0015;121.21614,24.86390;121.0850,24.7689;121.0127,24.8268;121.00080,24.79374;121.00561,24.77975'; bearings = ';160,60;;295,60;270,60;;' }
+) -MinKm 65 -MaxKm 115
 
 $r1653Nb = Build-CombinedPath -LegsSpec @(
-  @{ points = '121.00561,24.77975;121.22175,24.85650;121.4855,25.0015;121.46346,25.01489'; bearings = ';;340,60;' }
-) -MinKm 60 -MaxKm 95
+  @{ points = '121.00561,24.77975;121.00080,24.79374;121.0127,24.8268;121.0850,24.7689;121.21614,24.86390;121.4855,25.0015;121.46346,25.01489'; bearings = ';;90,60;115,60;;340,60;' }
+) -MinKm 65 -MaxKm 115
 
 Write-Output ("  1653 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r1653Sb.distKm, $r1653Sb.simplified.Count, $r1653Nb.distKm, $r1653Nb.simplified.Count)
 

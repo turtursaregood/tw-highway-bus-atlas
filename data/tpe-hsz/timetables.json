@@ -7272,6 +7272,72 @@
                                                                                                   }
                                                                                   }
                                                                }
-                                            }
+                                            },
+                  "tyn-longtan-old":  {
+                                          "directions":  {
+                                                             "southbound":  {
+                                                                                "label":  "南下往竹科（1653 歷史路線已停駛）",
+                                                                                "weekday":  {
+
+                                                                                            },
+                                                                                "weekend":  {
+
+                                                                                            }
+                                                                            },
+                                                             "northbound":  {
+                                                                                "label":  "北上往板橋（1653 歷史路線已停駛）",
+                                                                                "weekday":  {
+
+                                                                                            },
+                                                                                "weekend":  {
+
+                                                                                            }
+                                                                            }
+                                                         }
+                                      },
+                  "hsz-qionglin":  {
+                                       "directions":  {
+                                                          "southbound":  {
+                                                                             "label":  "南下往竹科（1653 歷史路線已停駛）",
+                                                                             "weekday":  {
+
+                                                                                         },
+                                                                             "weekend":  {
+
+                                                                                         }
+                                                                         },
+                                                          "northbound":  {
+                                                                             "label":  "北上往板橋（1653 歷史路線已停駛）",
+                                                                             "weekday":  {
+
+                                                                                         },
+                                                                             "weekend":  {
+
+                                                                                         }
+                                                                         }
+                                                      }
+                                   },
+                  "hsz-zhubei-gov":  {
+                                         "directions":  {
+                                                            "southbound":  {
+                                                                               "label":  "南下往竹科（1653 歷史路線已停駛）",
+                                                                               "weekday":  {
+
+                                                                                           },
+                                                                               "weekend":  {
+
+                                                                                           }
+                                                                           },
+                                                            "northbound":  {
+                                                                               "label":  "北上往板橋（1653 歷史路線已停駛）",
+                                                                               "weekday":  {
+
+                                                                                           },
+                                                                               "weekend":  {
+
+                                                                                           }
+                                                                           }
+                                                        }
+                                     }
               }
 }
