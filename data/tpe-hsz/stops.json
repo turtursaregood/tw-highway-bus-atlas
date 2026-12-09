@@ -196,8 +196,8 @@
     {
         "id":  "tpe-cityhall",
         "name":  "市府轉運站",
-        "lat":  25.04109,
-        "lng":  121.565162,
+        "lat":  25.04024,
+        "lng":  121.56567,
         "major":  true,
         "directions":  [
                            "southbound",
@@ -271,8 +271,8 @@
     {
         "id":  "tpe-jingmei",
         "name":  "捷運景美站",
-        "lat":  24.993328,
-        "lng":  121.541072,
+        "lat":  24.993156,
+        "lng":  121.540956,
         "major":  false,
         "directions":  [
                            "southbound",
@@ -301,8 +301,8 @@
     {
         "id":  "ntpc-xiaobitan",
         "name":  "中央新村（捷運小碧潭站）",
-        "lat":  24.976387,
-        "lng":  121.524901,
+        "lat":  24.97418,
+        "lng":  121.530534,
         "major":  false,
         "directions":  [
                            "southbound",
@@ -380,8 +380,8 @@
     {
         "id":  "hsz-nycu-south",
         "name":  "陽明交大光復校區南大門",
-        "lat":  24.78405,
-        "lng":  120.9975,
+        "lat":  24.78651,
+        "lng":  120.994731,
         "major":  false,
         "directions":  [
                            "southbound",
@@ -390,7 +390,7 @@
         "routes":  [
                        "2011C"
                    ],
-        "note":  "豪泰客運 2011C 支線繞駛停靠站（新安路／交大光復校區南大門）"
+        "note":  "豪泰客運 2011C 支線繞駛停靠站（陽明交大光復校區南大門站位，原地迴轉折返）"
     },
     {
         "id":  "hsz-nycu",
@@ -515,8 +515,8 @@
     {
         "id":  "hsz-xiangshan",
         "name":  "香山轉運站（中華大學）",
-        "lat":  24.755933,
-        "lng":  120.953455,
+        "lat":  24.755489,
+        "lng":  120.95283,
         "major":  true,
         "directions":  [
                            "southbound",
@@ -532,8 +532,8 @@
     {
         "id":  "hsz-hcu",
         "name":  "玄奘大學",
-        "lat":  24.77339,
-        "lng":  120.942389,
+        "lat":  24.773194,
+        "lng":  120.944736,
         "major":  false,
         "directions":  [
                            "southbound",

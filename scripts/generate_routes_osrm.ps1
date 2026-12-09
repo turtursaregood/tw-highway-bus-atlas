@@ -123,6 +123,16 @@ function Build-CombinedPath {
   }
 
   foreach ($leg in $LegsSpec) {
+    if ($leg.ContainsKey('coords')) {
+      $coords = $leg.coords
+      if ($leg.ContainsKey('meters')) {
+        $totalDist += [double]$leg.meters
+      }
+      for ($i = 0; $i -lt $coords.Count; $i++) {
+        $combined.Add($coords[$i])
+      }
+      continue
+    }
     $route = Get-OsrmLeg -Points $leg.points -Bearings $leg.bearings
     $totalDist += [double]$route.distance
     $coords = $route.geometry.coordinates
@@ -229,9 +239,21 @@ $tpeStationOutLegs = @(
 
 # 臺北轉運站返程市區段：重慶北路 -> 南京西路 -> 承德路 -> 臺北轉運站
 $tpeStationInLegs = @(
-  @{ points = '121.5145,25.0541;121.5176,25.0540'; bearings = '90,45;90,45' },
-  @{ points = '121.5177,25.0538;121.5176,25.0493'; bearings = '180,45;180,45' }
+  @{ points = '121.5143,25.0541;121.5162,25.0535;121.5177,25.0496'; bearings = '180,60;90,45;180,60' }
 )
+
+# 陽明交大光復校區南大門（2011C 停靠站位 24.786509, 120.994731，原地迴轉折返新安路）
+$nycuSouthTurnaroundLeg = @{
+  coords = @(
+    @(120.994731, 24.786509),
+    @(120.995296, 24.786503),
+    @(120.995322, 24.785380),
+    @(120.993927, 24.784834),
+    @(120.993279, 24.784296),
+    @(120.993821, 24.783860)
+  )
+  meters = 480.0
+}
 
 # 新竹市區去程段：光復路二段(馬偕) -> 公園站 -> 公竹公園路口右轉 -> 公竹路客運專用道口
 $hszCityInLeg = @{
@@ -259,7 +281,7 @@ $mainSb = Build-CombinedPath -LegsSpec (
 $mainNb = Build-CombinedPath -LegsSpec (
   @(
     $hszCityOutLeg,
-    @{ points = '120.9990,24.7955;121.30511,25.04046;121.5145,25.0541'; bearings = '120,60;45,60;90,45' }
+    @{ points = '120.9990,24.7955;121.30511,25.04046;121.5143,25.0541'; bearings = '120,60;45,60;180,60' }
   ) + $tpeStationInLegs
 ) -PrependCoords $busLaneOutCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 85
 
@@ -271,35 +293,37 @@ Write-Output ("  Mainline SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $mainS
 Write-Output 'Building Xiangshan branch (1822A / 2011B)...'
 $xsSb = Build-CombinedPath -LegsSpec (
   $tpeStationOutLegs + @(
-    @{ points = '121.5137,25.0576;121.5139,25.0750;121.30511,25.04046;120.95336,24.75611;120.9424,24.7734;120.94075,24.77661'; bearings = '0,45;0,45;225,60;;;' }
+    @{ points = '121.5137,25.0576;121.5139,25.0750;120.9529,24.7555;120.9447,24.7732;120.94075,24.77661'; bearings = '0,45;0,45;;;' }
   )
-) -MinKm 75 -MaxKm 105
+) -MinKm 75 -MaxKm 100
 
 $xsNb = Build-CombinedPath -LegsSpec (
   @(
-    @{ points = '120.94075,24.77661;120.9424,24.7734;120.95336,24.75611;121.30511,25.04046;121.5145,25.0541'; bearings = ';;;45,60;90,45' }
+    @{ points = '120.94075,24.77661;120.9447,24.7732;120.9529,24.7555;121.30511,25.04046;121.5143,25.0541'; bearings = ';;;45,60;180,60' }
   ) + $tpeStationInLegs
-) -MinKm 75 -MaxKm 105
+) -MinKm 75 -MaxKm 100
 
 Write-Output ("  Xiangshan SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $xsSb.distKm, $xsSb.simplified.Count, $xsNb.distKm, $xsNb.simplified.Count)
 
 # =====================================================================
-# 3. 2011C 支線（臺北轉運站 <-> 國1 <-> 陽明交大南大門 <-> 香山轉運站/玄奘/元培）
+# 3. 2011C 支線（臺北轉運站 <-> 國1 <-> 陽明交大南大門原地迴轉 <-> 香山轉運站/玄奘/元培）
 # =====================================================================
-Write-Output 'Building 2011C (via NYCU South Gate -> Xiangshan)...'
+Write-Output 'Building 2011C (via NYCU South Gate U-turn -> Xiangshan)...'
 $r2011cSb = Build-CombinedPath -LegsSpec (
   $tpeStationOutLegs + @(
-    @{ points = '121.5137,25.0576;120.9975,24.7842'; bearings = '0,45;' },
-    @{ points = '120.9975,24.7842;120.95336,24.75611;120.9424,24.7734;120.94075,24.77661'; bearings = '' }
+    @{ points = '121.5137,25.0576;120.994731,24.786509'; bearings = '0,45;' },
+    $nycuSouthTurnaroundLeg,
+    @{ points = '120.9955,24.7840;120.9529,24.7555;120.9447,24.7732;120.94075,24.77661'; bearings = '90,60;;;' }
   )
-) -MinKm 75 -MaxKm 110
+) -MinKm 75 -MaxKm 105
 
 $r2011cNb = Build-CombinedPath -LegsSpec (
   @(
-    @{ points = '120.94075,24.77661;120.9424,24.7734;120.95336,24.75611;120.9975,24.7842'; bearings = '' },
-    @{ points = '120.9975,24.7842;121.30511,25.04046;121.5145,25.0541'; bearings = ';45,60;90,45' }
+    @{ points = '120.94075,24.77661;120.9447,24.7732;120.9529,24.7555;120.994731,24.786509'; bearings = '' },
+    $nycuSouthTurnaroundLeg,
+    @{ points = '120.9955,24.7840;121.30511,25.04046;121.5143,25.0541'; bearings = '90,60;45,60;180,60' }
   ) + $tpeStationInLegs
-) -MinKm 75 -MaxKm 110
+) -MinKm 75 -MaxKm 105
 
 Write-Output ("  2011C SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r2011cSb.distKm, $r2011cSb.simplified.Count, $r2011cNb.distKm, $r2011cNb.simplified.Count)
 
@@ -308,15 +332,13 @@ Write-Output ("  2011C SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r2011cSb
 # =====================================================================
 Write-Output 'Building 1728 (Yalan Bus via Freeway 3 & Longtan)...'
 $r1728Sb = Build-CombinedPath -LegsSpec @(
-  @{ points = '121.54737,25.03800;121.53383,25.01507;121.54111,24.99332;121.54109,24.98367;121.52488,24.97640'; bearings = '' },
-  @{ points = '121.52488,24.97640;121.22175,24.85650;121.00561,24.77975;120.9918,24.7997'; bearings = '' },
+  @{ points = '121.54737,25.03800;121.53383,25.01507;121.54111,24.99332;121.54109,24.98367;121.22175,24.85650;121.00561,24.77975;120.9918,24.7997'; bearings = ';150,60;180,60;180,60;;;' },
   $hszCityInLeg
 ) -AppendCoords $busLaneInCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 105
 
 $r1728Nb = Build-CombinedPath -LegsSpec @(
   $hszCityOutLeg,
-  @{ points = '120.9990,24.7955;121.00561,24.77975;121.22175,24.85650;121.52488,24.97640'; bearings = '120,60;;;' },
-  @{ points = '121.52488,24.97640;121.54109,24.98367;121.54111,24.99332;121.53383,25.01507;121.54737,25.03800'; bearings = '' }
+  @{ points = '120.9990,24.7955;121.00561,24.77975;121.22175,24.85650;121.5305,24.9742;121.54109,24.98367;121.54111,24.99332;121.53383,25.01507;121.54737,25.03800'; bearings = '120,60;;;55,60;0,60;0,60;330,60;' }
 ) -PrependCoords $busLaneOutCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 105
 
 Write-Output ("  1728 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r1728Sb.distKm, $r1728Sb.simplified.Count, $r1728Nb.distKm, $r1728Nb.simplified.Count)
@@ -326,7 +348,7 @@ Write-Output ("  1728 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r1728Sb.d
 # =====================================================================
 Write-Output 'Building 5500 (Historical: City Hall -> Zhongxiao E -> Songjiang -> Hsinchu)...'
 $r5500Sb = Build-CombinedPath -LegsSpec @(
-  @{ points = '121.56514,25.04054;121.54412,25.04173;121.5331,25.0580'; bearings = ';;0,45' },
+  @{ points = '121.56514,25.04054;121.54412,25.04173;121.5331,25.0580'; bearings = '270,60;270,60;0,45' },
   @{ points = '121.5331,25.0580;120.9918,24.7997'; bearings = '0,60;290,60' },
   $hszCityInLeg
 ) -AppendCoords $busLaneInCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 95
@@ -334,7 +356,7 @@ $r5500Sb = Build-CombinedPath -LegsSpec @(
 $r5500Nb = Build-CombinedPath -LegsSpec @(
   $hszCityOutLeg,
   @{ points = '120.9990,24.7955;121.5331,25.0580'; bearings = '120,60;180,60' },
-  @{ points = '121.5331,25.0580;121.54412,25.04173;121.56514,25.04054'; bearings = '180,45;;' }
+  @{ points = '121.5331,25.0580;121.54412,25.04173;121.56514,25.04054'; bearings = '180,45;90,60;90,60' }
 ) -PrependCoords $busLaneOutCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 95
 
 Write-Output ("  5500 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r5500Sb.distKm, $r5500Sb.simplified.Count, $r5500Nb.distKm, $r5500Nb.simplified.Count)
@@ -358,14 +380,14 @@ Write-Output ("  1653 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r1653Sb.d
 # =====================================================================
 Write-Output 'Building 3777 (Historical Aloha: Banqiao -> Zhonghe -> Freeway 3 -> Hsinchu)...'
 $r3777Sb = Build-CombinedPath -LegsSpec @(
-  @{ points = '121.46346,25.01489;121.4855,25.0015;121.2600,24.8750;120.9918,24.7997'; bearings = ';160,60;;' },
+  @{ points = '121.46346,25.01489;121.4855,25.0015;120.9918,24.7997'; bearings = ';160,60;290,60' },
   $hszCityInLeg
-) -AppendCoords $busLaneInCoords -ExtraMeters 220.0 -MinKm 65 -MaxKm 100
+) -AppendCoords $busLaneInCoords -ExtraMeters 220.0 -MinKm 65 -MaxKm 95
 
 $r3777Nb = Build-CombinedPath -LegsSpec @(
   $hszCityOutLeg,
-  @{ points = '120.9990,24.7955;121.2600,24.8750;121.4855,25.0015;121.46346,25.01489'; bearings = '120,60;;340,60;' }
-) -PrependCoords $busLaneOutCoords -ExtraMeters 220.0 -MinKm 65 -MaxKm 100
+  @{ points = '120.9990,24.7955;121.4855,25.0015;121.46346,25.01489'; bearings = '120,60;340,60;' }
+) -PrependCoords $busLaneOutCoords -ExtraMeters 220.0 -MinKm 65 -MaxKm 95
 
 Write-Output ("  3777 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r3777Sb.distKm, $r3777Sb.simplified.Count, $r3777Nb.distKm, $r3777Nb.simplified.Count)
 

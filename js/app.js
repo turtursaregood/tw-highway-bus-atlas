@@ -44,6 +44,7 @@ const el = {
   selectedYearBadge: document.getElementById('selected-year-badge'),
   yearMinLabel: document.getElementById('year-min-label'),
   yearMaxLabel: document.getElementById('year-max-label'),
+  toggleAllRoutesBtn: document.getElementById('toggle-all-routes-btn'),
   routeList: document.getElementById('route-list'),
   stopSelect: document.getElementById('stop-select'),
   stopNote: document.getElementById('stop-note'),
@@ -149,6 +150,15 @@ function renderTimelineControls() {
 
 function renderRouteList(filteredRoutes, mapVisibleCount) {
   el.visibleRouteCount.textContent = `地圖顯示 ${mapVisibleCount} / ${filteredRoutes.length} 條`;
+  const hasRoutes = filteredRoutes.length > 0;
+  const allSelected = hasRoutes && mapVisibleCount === filteredRoutes.length;
+  el.toggleAllRoutesBtn.disabled = !hasRoutes;
+  el.toggleAllRoutesBtn.textContent = allSelected ? '全不選' : '全選';
+  el.toggleAllRoutesBtn.setAttribute('aria-pressed', String(allSelected));
+  el.toggleAllRoutesBtn.setAttribute(
+    'aria-label',
+    allSelected ? '一鍵全不選目前篩選路線' : '一鍵全選目前篩選路線'
+  );
   el.routeList.innerHTML = '';
 
   if (filteredRoutes.length === 0) {
@@ -383,6 +393,7 @@ async function loadCorridor(corridor) {
   state.routesById = new Map(routes.map((r) => [r.properties.id, r]));
   state.stops = stops;
   state.timetables = timetables;
+  state.hiddenRouteIds.clear();
   state.enabledRouteIds = new Set(
     routes.filter((r) => r.properties.status === 'active').map((r) => r.properties.id)
   );
@@ -463,6 +474,22 @@ function bindEvents() {
     if (!state.useYearFilter) {
       state.useYearFilter = true;
     }
+    refreshRoutesAndMap();
+  });
+
+  el.toggleAllRoutesBtn.addEventListener('click', () => {
+    const filteredRoutes = getFilteredRoutes();
+    if (filteredRoutes.length === 0) return;
+    const allSelected = filteredRoutes.every(
+      (feature) => !state.hiddenRouteIds.has(feature.properties.id)
+    );
+    filteredRoutes.forEach((feature) => {
+      if (allSelected) {
+        state.hiddenRouteIds.add(feature.properties.id);
+      } else {
+        state.hiddenRouteIds.delete(feature.properties.id);
+      }
+    });
     refreshRoutesAndMap();
   });
 
