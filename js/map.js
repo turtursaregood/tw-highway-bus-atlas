@@ -229,7 +229,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
    * Render visible routes with dynamic centered parallel offsets so overlapping
    * freeway segments remain visually distinct without self-intersecting loops.
    */
-  function renderRoutes(routeFeatures, onRouteSelect) {
+  function renderRoutes(routeFeatures, onRouteSelect, routeDirection = 'southbound') {
     routeLayerGroup.clearLayers();
     routeLayersById.clear();
     routeRecords = [];
@@ -242,8 +242,13 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
       const isDiscontinued = props.status === 'discontinued';
       const offsetPx = count > 1 ? (index - (count - 1) / 2) * spacingPx : 0;
 
+      const coords =
+        routeDirection === 'northbound' && Array.isArray(props.return_coordinates)
+          ? props.return_coordinates
+          : feature.geometry.coordinates;
+
       // GeoJSON coordinates are [lng, lat]; Leaflet requires [lat, lng].
-      const rawLatLngs = feature.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      const rawLatLngs = coords.map(([lng, lat]) => [lat, lng]);
       const displayLatLngs = computeOffsetLatLngs(rawLatLngs, offsetPx);
 
       const polyline = L.polyline(displayLatLngs, {

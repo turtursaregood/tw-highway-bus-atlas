@@ -104,50 +104,125 @@ function Get-OsrmLeg {
   return $resp.routes[0]
 }
 
-# Verified 4-leg bus corridor path:
-# 台北轉運站 -> 承德路一/二段 -> 民生西路 -> 重慶北路二/三段 -> 台北交流道
-# -> 國道一號 / 五楊高架道路 (中途不下高速公路) -> 新竹交流道
-# -> 光復路二段 -> 公園路(公園站) -> 右轉公竹路 -> 左轉客運車專用道(新竹轉運站)
-$legsSpec = @(
+function Build-CombinedPath {
+  param(
+    [array]$LegsSpec,
+    [array]$AppendCoords = @(),
+    [double]$ExtraMeters = 0.0
+  )
+
+  $combined = New-Object System.Collections.Generic.List[object]
+  $totalDist = 0.0
+
+  foreach ($leg in $LegsSpec) {
+    $route = Get-OsrmLeg -Points $leg.points -Bearings $leg.bearings
+    $totalDist += [double]$route.distance
+    $coords = $route.geometry.coordinates
+    for ($i = 0; $i -lt $coords.Count; $i++) {
+      if ($combined.Count -gt 0 -and $i -eq 0) {
+        continue
+      }
+      $combined.Add($coords[$i])
+    }
+  }
+
+  foreach ($pt in $AppendCoords) {
+    $combined.Add($pt)
+  }
+  $totalDist += $ExtraMeters
+
+  $distKm = [math]::Round($totalDist / 1000.0, 2)
+  if ($distKm -lt 70 -or $distKm -gt 85) {
+    throw "Implausible total distance: $distKm km"
+  }
+
+  $simplified = Simplify-LineString -Points $combined.ToArray() -Tolerance $Epsilon
+  return @{
+    distKm     = $distKm
+    rawCount   = $combined.Count
+    simplified = $simplified
+  }
+}
+
+function Snap-PointToPolyline {
+  param(
+    [double]$Lng,
+    [double]$Lat,
+    [object[]]$Polyline
+  )
+
+  $cosLat = [math]::Cos($Lat * [math]::PI / 180.0)
+  $bestDistSq = [double]::MaxValue
+  $bestLng = $Lng
+  $bestLat = $Lat
+
+  for ($i = 0; $i -lt ($Polyline.Count - 1); $i++) {
+    $ax = [double]$Polyline[$i][0] * $cosLat
+    $ay = [double]$Polyline[$i][1]
+    $bx = [double]$Polyline[$i + 1][0] * $cosLat
+    $by = [double]$Polyline[$i + 1][1]
+    $px = $Lng * $cosLat
+    $py = $Lat
+
+    $dx = $bx - $ax
+    $dy = $by - $ay
+    $lenSq = $dx * $dx + $dy * $dy
+
+    if ($lenSq -eq 0) {
+      $projX = $ax
+      $projY = $ay
+    } else {
+      $t = (($px - $ax) * $dx + ($py - $ay) * $dy) / $lenSq
+      if ($t -lt 0) { $t = 0 }
+      elseif ($t -gt 1) { $t = 1 }
+      $projX = $ax + $t * $dx
+      $projY = $ay + $t * $dy
+    }
+
+    $ex = $px - $projX
+    $ey = $py - $projY
+    $distSq = $ex * $ex + $ey * $ey
+    if ($distSq -lt $bestDistSq) {
+      $bestDistSq = $distSq
+      $bestLng = $projX / $cosLat
+      $bestLat = $projY
+    }
+  }
+
+  $meters = [math]::Round([math]::Sqrt($bestDistSq) * 111320.0, 1)
+  return @{
+    lng    = [math]::Round($bestLng, 6)
+    lat    = [math]::Round($bestLat, 6)
+    meters = $meters
+  }
+}
+
+# 去程（往新竹）：臺北轉運站 -> 承德路 -> 民生西路 -> 重慶北路 -> 台北交流道 -> 中山高/五楊高架 -> 新竹交流道 -> 光復路二段 -> 公園路 -> 右轉公竹路 -> 客運車專用道 -> 新竹轉運站
+$southboundLegs = @(
   @{ points = '121.5177,25.0493;121.5178,25.0572'; bearings = '0,45;0,45' },
   @{ points = '121.5176,25.0574;121.5138,25.0573'; bearings = '270,45;270,45' },
   @{ points = '121.5137,25.0576;120.9918,24.7997'; bearings = '0,45;290,60' },
   @{ points = '120.9918,24.7997;120.97853,24.80230;120.97539,24.80052;120.97454,24.80166'; bearings = '' }
 )
-
-$combinedRaw = New-Object System.Collections.Generic.List[object]
-$totalDistMeters = 0.0
-
-foreach ($leg in $legsSpec) {
-  $route = Get-OsrmLeg -Points $leg.points -Bearings $leg.bearings
-  $totalDistMeters += [double]$route.distance
-  $coords = $route.geometry.coordinates
-  for ($i = 0; $i -lt $coords.Count; $i++) {
-    # Skip overlapping junction point when stitching consecutive legs
-    if ($combinedRaw.Count -gt 0 -and $i -eq 0) {
-      continue
-    }
-    $combinedRaw.Add($coords[$i])
-  }
-}
-
-# Append exact OSM 客運車專用道 coordinates (way/434337503 + way/832118995, access=no in OSRM)
 $busLaneCoords = @(
   @(120.97447, 24.80164),
   @(120.97318, 24.80087),
   @(120.97268, 24.80070)
 )
-foreach ($pt in $busLaneCoords) {
-  $combinedRaw.Add($pt)
-}
-$totalDistMeters += 220.0
 
-$distKm = [math]::Round($totalDistMeters / 1000.0, 2)
-if ($distKm -lt 70 -or $distKm -gt 85) {
-  throw "Implausible total distance: $distKm km"
-}
+# 返程（往台北）：新竹轉運站 -> 客運專用道/公竹路 -> 公園路 -> 光復路二段 -> 新竹交流道 -> 五楊高架北上 -> 台北交流道 -> 重慶北路 -> 南京西路 -> 承德路 -> 臺北轉運站
+$northboundLegs = @(
+  @{ points = '120.9730,24.8007;120.9785,24.8023;120.9990,24.7955'; bearings = ';60,60;120,60' },
+  @{ points = '120.9990,24.7955;121.30511,25.04046;121.5145,25.0541'; bearings = '120,60;45,60;90,45' },
+  @{ points = '121.5145,25.0541;121.5176,25.0540'; bearings = '90,45;90,45' },
+  @{ points = '121.5177,25.0538;121.5176,25.0493'; bearings = '180,45;180,45' }
+)
 
-$simplifiedCoords = Simplify-LineString -Points $combinedRaw.ToArray() -Tolerance $Epsilon
+$sbResult = Build-CombinedPath -LegsSpec $southboundLegs -AppendCoords $busLaneCoords -ExtraMeters 220.0
+$nbResult = Build-CombinedPath -LegsSpec $northboundLegs
+
+Write-Output ("Southbound: dist={0} km, raw_pts={1}, rdp_pts={2}" -f $sbResult.distKm, $sbResult.rawCount, $sbResult.simplified.Count)
+Write-Output ("Northbound: dist={0} km, raw_pts={1}, rdp_pts={2}" -f $nbResult.distKm, $nbResult.rawCount, $nbResult.simplified.Count)
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $routesDir = Join-Path $repoRoot 'data\tpe-hsz\routes'
@@ -157,17 +232,39 @@ foreach ($id in @('1822', '9003', '2011')) {
   $filePath = Join-Path $routesDir "$id.geojson"
   $existing = [System.IO.File]::ReadAllText($filePath, $utf8NoBom) | ConvertFrom-Json
 
+  $props = [ordered]@{}
+  foreach ($p in $existing.properties.PSObject.Properties) {
+    $props[$p.Name] = $p.Value
+  }
+  $props['return_coordinates'] = $nbResult.simplified
+
   $updatedFeature = [ordered]@{
     type       = 'Feature'
-    properties = $existing.properties
+    properties = $props
     geometry   = [ordered]@{
       type        = 'LineString'
-      coordinates = $simplifiedCoords
+      coordinates = $sbResult.simplified
     }
   }
 
   $jsonOut = ($updatedFeature | ConvertTo-Json -Depth 10) + "`n"
   [System.IO.File]::WriteAllText($filePath, $jsonOut, $utf8NoBom)
-
-  Write-Output ("Route {0}: dist={1} km, raw_pts={2}, rdp_pts={3}" -f $id, $distKm, $combinedRaw.Count, $simplifiedCoords.Count)
 }
+
+# Snap every stop in stops.json onto the exact road-snapped polyline
+$stopsPath = Join-Path $repoRoot 'data\tpe-hsz\stops.json'
+$stops = [System.IO.File]::ReadAllText($stopsPath, $utf8NoBom) | ConvertFrom-Json
+
+foreach ($stop in $stops) {
+  $dirs = @($stop.directions)
+  $useNb = ($dirs.Count -eq 1 -and $dirs[0] -eq 'northbound')
+  $targetLine = if ($useNb) { $nbResult.simplified } else { $sbResult.simplified }
+
+  $snapped = Snap-PointToPolyline -Lng ([double]$stop.lng) -Lat ([double]$stop.lat) -Polyline $targetLine
+  $stop.lat = $snapped.lat
+  $stop.lng = $snapped.lng
+  Write-Output ("Snap {0} ({1}): moved {2}m -> {3}, {4}" -f $stop.id, $stop.name, $snapped.meters, $snapped.lat, $snapped.lng)
+}
+
+$stopsOut = ($stops | ConvertTo-Json -Depth 10) + "`n"
+[System.IO.File]::WriteAllText($stopsPath, $stopsOut, $utf8NoBom)

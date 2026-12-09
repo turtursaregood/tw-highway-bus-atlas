@@ -1,128 +1,281 @@
 [
-  {
-    "id": "tpe-station",
-    "name": "臺北轉運站",
-    "lat": 25.0493,
-    "lng": 121.5177,
-    "major": true,
-    "routes": ["1822", "9003", "2011", "5500"],
-    "note": "台北端主要起訖站（承德路一段／京站轉運站）"
-  },
-  {
-    "id": "tpe-jingxiu",
-    "name": "靜修高中",
-    "lat": 25.0574,
-    "lng": 121.5158,
-    "major": false,
-    "routes": ["1822", "9003", "2011"],
-    "note": "民生西路沿線停靠站"
-  },
-  {
-    "id": "tpe-liangzhou",
-    "name": "涼州重慶路口",
-    "lat": 25.0606,
-    "lng": 121.5137,
-    "major": false,
-    "routes": ["1822", "9003"],
-    "note": "重慶北路二段沿線停靠站"
-  },
-  {
-    "id": "tpe-chongqing",
-    "name": "捷運大橋頭站",
-    "lat": 25.0630,
-    "lng": 121.5136,
-    "major": false,
-    "routes": ["1822", "9003", "2011"],
-    "note": "重慶北路三段，可轉乘捷運中和新蘆線"
-  },
-  {
-    "id": "tpe-changji",
-    "name": "昌吉重慶路口",
-    "lat": 25.0659,
-    "lng": 121.5136,
-    "major": false,
-    "routes": ["1822", "9003"],
-    "note": "重慶北路三段沿線停靠站"
-  },
-  {
-    "id": "tpe-minzu",
-    "name": "民族重慶路口",
-    "lat": 25.0687,
-    "lng": 121.5134,
-    "major": false,
-    "routes": ["1822", "9003", "2011"],
-    "note": "重慶北路三段沿線停靠站"
-  },
-  {
-    "id": "tpe-chongqing-st",
-    "name": "重慶站（原酒泉重慶路口）",
-    "lat": 25.0710,
-    "lng": 121.5131,
-    "major": false,
-    "routes": ["9003", "2011"],
-    "note": "9003／2011 重慶北路三段主要停靠站"
-  },
-  {
-    "id": "tpe-qicong",
-    "name": "啟聰學校",
-    "lat": 25.0746,
-    "lng": 121.5127,
-    "major": false,
-    "routes": ["1822"],
-    "note": "1822 重慶北路三段近台北交流道站"
-  },
-  {
-    "id": "hsz-nycu",
-    "name": "陽明交大光復路",
-    "lat": 24.7942,
-    "lng": 121.0012,
-    "major": false,
-    "routes": ["1822", "9003", "2011"],
-    "note": "光復路二段近新竹交流道與陽明交大光復校區"
-  },
-  {
-    "id": "hsz-nthu",
-    "name": "清華大學",
-    "lat": 24.7966,
-    "lng": 120.9965,
-    "major": true,
-    "routes": ["1822", "9003", "2011", "5500"],
-    "note": "新竹光復路二段重要交會站，跨業者轉乘熱點"
-  },
-  {
-    "id": "hsz-mackay",
-    "name": "馬偕醫院",
-    "lat": 24.7997,
-    "lng": 120.9918,
-    "major": false,
-    "routes": ["1822", "9003", "2011"],
-    "note": "光復路二段新竹馬偕紀念醫院站"
-  },
-  {
-    "id": "hsz-2nd-precinct",
-    "name": "二分局",
-    "lat": 24.8015,
-    "lng": 120.9864,
-    "major": false,
-    "routes": ["1822", "9003", "2011"],
-    "note": "光復路二段／東光路口，新竹市警局第二分局"
-  },
-  {
-    "id": "hsz-park",
-    "name": "公園站",
-    "lat": 24.802304,
-    "lng": 120.978528,
-    "major": false,
-    "routes": ["1822", "9003", "2011"],
-    "note": "公園路沿線停靠站（近新竹公園）"
-  },
-  {
-    "id": "hsz-station",
-    "name": "新竹轉運站",
-    "lat": 24.80070,
-    "lng": 120.97268,
-    "major": true,
-    "routes": ["1822", "9003", "2011", "5500"],
-    "note": "新竹端主要終點站（客運專用道終點／台鐵新竹後站）"
-  }
+    {
+        "id":  "tpe-station",
+        "name":  "臺北轉運站",
+        "lat":  25.049652,
+        "lng":  121.517805,
+        "major":  true,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003",
+                       "2011",
+                       "5500"
+                   ],
+        "note":  "台北端主要起訖站（承德路一段／京站轉運站）"
+    },
+    {
+        "id":  "tpe-jingxiu",
+        "name":  "靜修高中",
+        "lat":  25.057028,
+        "lng":  121.515861,
+        "major":  false,
+        "directions":  [
+                           "southbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003",
+                       "2011"
+                   ],
+        "note":  "去程民生西路沿線停靠站（僅南下往新竹方向設站）"
+    },
+    {
+        "id":  "tpe-minsheng-cq",
+        "name":  "民生重慶路口",
+        "lat":  25.057297,
+        "lng":  121.513662,
+        "major":  false,
+        "directions":  [
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003"
+                   ],
+        "note":  "返程重慶北路二段沿線停靠站（往臺北轉運站下車站）"
+    },
+    {
+        "id":  "tpe-chaoyang",
+        "name":  "朝陽公園（鈕釦街）",
+        "lat":  25.055435,
+        "lng":  121.513986,
+        "major":  false,
+        "directions":  [
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003"
+                   ],
+        "note":  "返程重慶北路二段近南京西路（往臺北轉運站下車站）"
+    },
+    {
+        "id":  "tpe-circle",
+        "name":  "圓環（南京）",
+        "lat":  25.053975,
+        "lng":  121.514898,
+        "major":  false,
+        "directions":  [
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822"
+                   ],
+        "note":  "1822 返程南京西路停靠站（往臺北轉運站下車站）"
+    },
+    {
+        "id":  "tpe-liangzhou",
+        "name":  "涼州重慶路口",
+        "lat":  25.060598,
+        "lng":  121.513639,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003"
+                   ],
+        "note":  "重慶北路二段沿線停靠站"
+    },
+    {
+        "id":  "tpe-chongqing",
+        "name":  "捷運大橋頭站",
+        "lat":  25.062996,
+        "lng":  121.513721,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003",
+                       "2011"
+                   ],
+        "note":  "重慶北路三段，可轉乘捷運中和新蘆線"
+    },
+    {
+        "id":  "tpe-changji",
+        "name":  "昌吉重慶路口",
+        "lat":  25.065898,
+        "lng":  121.513797,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003"
+                   ],
+        "note":  "重慶北路三段沿線停靠站"
+    },
+    {
+        "id":  "tpe-minzu",
+        "name":  "民族重慶路口",
+        "lat":  25.068695,
+        "lng":  121.513835,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003",
+                       "2011"
+                   ],
+        "note":  "重慶北路三段沿線停靠站"
+    },
+    {
+        "id":  "tpe-chongqing-st",
+        "name":  "重慶站（原酒泉重慶路口）",
+        "lat":  25.070992,
+        "lng":  121.513866,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "9003",
+                       "2011"
+                   ],
+        "note":  "9003／2011 重慶北路三段主要停靠站"
+    },
+    {
+        "id":  "tpe-qicong",
+        "name":  "啟聰學校",
+        "lat":  25.074587,
+        "lng":  121.513915,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822"
+                   ],
+        "note":  "1822 重慶北路三段近台北交流道站"
+    },
+    {
+        "id":  "hsz-nycu",
+        "name":  "陽明交大光復路",
+        "lat":  24.793741,
+        "lng":  121.000801,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003",
+                       "2011"
+                   ],
+        "note":  "光復路二段近新竹交流道與陽明交大光復校區"
+    },
+    {
+        "id":  "hsz-nthu",
+        "name":  "清華大學",
+        "lat":  24.796942,
+        "lng":  120.996796,
+        "major":  true,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003",
+                       "2011",
+                       "5500"
+                   ],
+        "note":  "新竹光復路二段重要交會站，跨業者轉乘熱點"
+    },
+    {
+        "id":  "hsz-mackay",
+        "name":  "馬偕醫院",
+        "lat":  24.799587,
+        "lng":  120.991755,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003",
+                       "2011"
+                   ],
+        "note":  "光復路二段新竹馬偕紀念醫院站"
+    },
+    {
+        "id":  "hsz-2nd-precinct",
+        "name":  "二分局",
+        "lat":  24.801332,
+        "lng":  120.986335,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003",
+                       "2011"
+                   ],
+        "note":  "光復路二段／東光路口，新竹市警局第二分局"
+    },
+    {
+        "id":  "hsz-park",
+        "name":  "公園站",
+        "lat":  24.802307,
+        "lng":  120.978526,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003",
+                       "2011"
+                   ],
+        "note":  "公園路沿線停靠站（近新竹公園）"
+    },
+    {
+        "id":  "hsz-station",
+        "name":  "新竹轉運站",
+        "lat":  24.8007,
+        "lng":  120.97268,
+        "major":  true,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1822",
+                       "9003",
+                       "2011",
+                       "5500"
+                   ],
+        "note":  "新竹端主要終點站（客運專用道終點／台鐵新竹後站）"
+    }
 ]

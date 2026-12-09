@@ -16,6 +16,7 @@ const state = {
   useYearFilter: false,
   selectedYear: 2026,
   selectedStopId: null,
+  routeDirection: 'southbound',
   direction: 'southbound',
   dayType: 'weekday',
   enabledRouteIds: new Set(),
@@ -36,6 +37,7 @@ const el = {
   panelRoutes: document.getElementById('panel-routes'),
   panelTimetable: document.getElementById('panel-timetable'),
   statusBtns: Array.from(document.querySelectorAll('.status-btn')),
+  routeDirBtns: Array.from(document.querySelectorAll('.route-dir-btn')),
   visibleRouteCount: document.getElementById('visible-route-count'),
   yearFilterToggle: document.getElementById('year-filter-toggle'),
   yearSlider: document.getElementById('year-slider'),
@@ -93,6 +95,21 @@ function renderStatusButtons() {
       ? 'status-btn rounded-lg border border-blue-600 bg-blue-600 px-2 py-1.5 text-xs font-semibold text-white transition'
       : 'status-btn rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700';
   });
+}
+
+function renderRouteDirButtons() {
+  el.routeDirBtns.forEach((btn) => {
+    const isActive = btn.dataset.routeDir === state.routeDirection;
+    btn.className = isActive
+      ? 'route-dir-btn rounded-md bg-white py-1.5 text-xs font-semibold text-slate-900 shadow-sm transition dark:bg-slate-700 dark:text-white'
+      : 'route-dir-btn rounded-md py-1.5 text-xs font-medium text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200';
+  });
+}
+
+function getStopsForRouteDirection() {
+  return state.stops.filter(
+    (s) => !Array.isArray(s.directions) || s.directions.includes(state.routeDirection)
+  );
 }
 
 function renderTabs() {
@@ -280,13 +297,18 @@ function refreshRoutesAndMap() {
     (feature) => !state.hiddenRouteIds.has(feature.properties.id)
   );
   renderStatusButtons();
+  renderRouteDirButtons();
   renderTimelineControls();
   renderRouteList(filteredRoutes, mapVisibleRoutes.length);
 
-  busMap.renderRoutes(mapVisibleRoutes, () => {
-    // Popup opens automatically on map click
-  });
-  busMap.renderStops(state.stops, state.selectedStopId, handleStopSelected);
+  busMap.renderRoutes(
+    mapVisibleRoutes,
+    () => {
+      // Popup opens automatically on map click
+    },
+    state.routeDirection
+  );
+  busMap.renderStops(getStopsForRouteDirection(), state.selectedStopId, handleStopSelected);
 }
 
 function handleStopSelected(stopId) {
@@ -295,7 +317,7 @@ function handleStopSelected(stopId) {
   updateStopMetadata();
   renderTabs();
   refreshTimetable();
-  busMap.renderStops(state.stops, state.selectedStopId, handleStopSelected);
+  busMap.renderStops(getStopsForRouteDirection(), state.selectedStopId, handleStopSelected);
   busMap.focusStop(stopId);
 
   if (!state.mobileDrawerOpen) {
@@ -402,6 +424,15 @@ function bindEvents() {
     btn.addEventListener('click', () => {
       state.statusFilter = btn.dataset.status;
       refreshRoutesAndMap();
+    });
+  });
+
+  el.routeDirBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.routeDirection = btn.dataset.routeDir;
+      state.direction = state.routeDirection;
+      refreshRoutesAndMap();
+      refreshTimetable();
     });
   });
 
