@@ -254,6 +254,80 @@
         "note":  "亞聯客運 1728 台北端起訖站（仁愛圓環）"
     },
     {
+        "id":  "tpe-renai-fuxing",
+        "name":  "仁愛復興路口（福華飯店）",
+        "lat":  25.03779,
+        "lng":  121.5435,
+        "major":  false,
+        "directions":  [
+                           "southbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 仁愛路四段單邊上車站（近福華飯店）"
+    },
+    {
+        "id":  "tpe-xinyi-xinsheng",
+        "name":  "信義新生路口",
+        "lat":  25.033258,
+        "lng":  121.532695,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 新生南路一段／信義路口（近大安森林公園）"
+    },
+    {
+        "id":  "tpe-jinhua-xinsheng",
+        "name":  "金華新生路口",
+        "lat":  25.030779,
+        "lng":  121.53358,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 新生南路二段／金華街口"
+    },
+    {
+        "id":  "tpe-heping-xinsheng",
+        "name":  "和平新生路口",
+        "lat":  25.026356,
+        "lng":  121.534836,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 新生南路／和平東路口（近大安森林公園南側）"
+    },
+    {
+        "id":  "tpe-ntu",
+        "name":  "臺大",
+        "lat":  25.016624,
+        "lng":  121.532303,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 臺灣大學新生南路側門站"
+    },
+    {
         "id":  "tpe-gongguan",
         "name":  "捷運公館站",
         "lat":  25.015106,
@@ -267,6 +341,36 @@
                        "1728"
                    ],
         "note":  "亞聯客運 1728 羅斯福路四段／台大公館主要轉乘站"
+    },
+    {
+        "id":  "tpe-ntnu-branch",
+        "name":  "師大分部",
+        "lat":  25.008331,
+        "lng":  121.537939,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 羅斯福路四段臺師大公館校區站"
+    },
+    {
+        "id":  "tpe-wanlong",
+        "name":  "捷運萬隆站",
+        "lat":  25.001252,
+        "lng":  121.539191,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 羅斯福路五段捷運萬隆站"
     },
     {
         "id":  "tpe-jingmei",
@@ -297,6 +401,21 @@
                        "1728"
                    ],
         "note":  "亞聯客運 1728 新店北新路停靠站（可轉乘捷運松山新店線／環狀線）"
+    },
+    {
+        "id":  "ntpc-huakai",
+        "name":  "花開富貴",
+        "lat":  24.982249,
+        "lng":  121.533789,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 新店中正路沿線停靠站"
     },
     {
         "id":  "ntpc-xiaobitan",
@@ -344,6 +463,21 @@
                        "3777"
                    ],
         "note":  "統聯 1653 與阿羅哈 3777 歷史路線中和中正路近中和交流道停靠站"
+    },
+    {
+        "id":  "tyn-longtan-park",
+        "name":  "龍潭運動公園",
+        "lat":  24.86687,
+        "lng":  121.21994,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 龍潭北龍路309號對面（龍潭運動公園站）"
     },
     {
         "id":  "tyn-longtan",

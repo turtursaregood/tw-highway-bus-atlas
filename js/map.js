@@ -81,21 +81,15 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
   let stopRecords = [];
 
   /**
-   * Compute loop-free parallel offset latLngs in screen pixel coordinates,
-   * decimating sub-offset segments at the current zoom and clamping miter spikes.
+   * Project polyline coordinates and decimate sub-threshold segments at the current zoom.
    */
-  function computeOffsetLatLngs(latLngs, offsetPx) {
-    if (!offsetPx || latLngs.length < 2) {
-      return latLngs;
-    }
-
-    const minSegPx = Math.max(4, Math.abs(offsetPx) * 1.15);
+  function projectAndDecimate(latLngs, minSegPx = 6) {
     const projected = latLngs.map((ll) => map.latLngToLayerPoint(ll));
+    if (projected.length < 2) return projected;
 
     const pts = [projected[0]];
     for (let i = 1; i < projected.length - 1; i++) {
-      const last = pts[pts.length - 1];
-      if (projected[i].distanceTo(last) >= minSegPx) {
+      if (projected[i].distanceTo(pts[pts.length - 1]) >= minSegPx) {
         pts.push(projected[i]);
       }
     }
@@ -103,10 +97,14 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     if (pts.length === 1 || lastProjected.distanceTo(pts[pts.length - 1]) > 0.5) {
       pts.push(lastProjected);
     }
+    return pts;
+  }
 
-    if (pts.length < 2) {
-      return latLngs;
-    }
+  /**
+   * Shift a projected polyline by per-vertex offsets (positive = left normal) with miter clamping.
+   */
+  function applyVertexOffsets(pts, offsets) {
+    if (pts.length < 2) return pts.map((p) => map.layerPointToLatLng(p));
 
     const segNormals = [];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -116,13 +114,18 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
       segNormals.push({ x: -dy / len, y: dx / len });
     }
 
-    const maxMiter = 1.8 * Math.abs(offsetPx);
     const offsetLatLngs = [];
-
     for (let i = 0; i < pts.length; i++) {
+      const off = offsets[i] || 0;
+      if (Math.abs(off) < 0.05) {
+        offsetLatLngs.push(map.layerPointToLatLng(pts[i]));
+        continue;
+      }
+
       let nx = 0;
       let ny = 0;
-      let scale = offsetPx;
+      let scale = off;
+      const maxMiter = 1.8 * Math.abs(off);
 
       if (i === 0) {
         nx = segNormals[0].x;
@@ -145,9 +148,9 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
           nx = bx / bLen;
           ny = by / bLen;
           const dot = Math.max(nx * nPrev.x + ny * nPrev.y, 0.55);
-          scale = offsetPx / dot;
+          scale = off / dot;
           if (Math.abs(scale) > maxMiter) {
-            scale = Math.sign(offsetPx) * maxMiter;
+            scale = Math.sign(off) * maxMiter;
           }
         }
       }
@@ -159,9 +162,99 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     return offsetLatLngs;
   }
 
+  /**
+   * Compute true local overlap parallel offsets using a screen-space grid so
+   * routes are only offset where they actually share a corridor with other visible routes.
+   */
   function updateAllRouteOffsets() {
-    routeRecords.forEach(({ polyline, rawLatLngs, offsetPx }) => {
-      polyline.setLatLngs(computeOffsetLatLngs(rawLatLngs, offsetPx));
+    if (routeRecords.length === 0) return;
+
+    const CELL = 18;
+    const STEP_PX = 10;
+    const globalOrder = new Map();
+    const projectedList = [];
+
+    routeRecords.forEach((rec) => {
+      if (!globalOrder.has(rec.groupKey)) {
+        globalOrder.set(rec.groupKey, globalOrder.size);
+      }
+      projectedList.push(projectAndDecimate(rec.rawLatLngs, 6));
+    });
+
+    if (globalOrder.size <= 1) {
+      routeRecords.forEach((rec) => {
+        rec.polyline.setLatLngs(rec.rawLatLngs);
+      });
+      return;
+    }
+
+    const grid = new Map();
+    const addCell = (cx, cy, groupKey) => {
+      const key = `${cx},${cy}`;
+      let set = grid.get(key);
+      if (!set) {
+        set = new Set();
+        grid.set(key, set);
+      }
+      set.add(groupKey);
+    };
+
+    routeRecords.forEach((rec, idx) => {
+      const pts = projectedList[idx];
+      for (let i = 0; i < pts.length; i++) {
+        addCell(Math.floor(pts[i].x / CELL), Math.floor(pts[i].y / CELL), rec.groupKey);
+        if (i < pts.length - 1) {
+          const dist = pts[i].distanceTo(pts[i + 1]);
+          const steps = Math.floor(dist / STEP_PX);
+          for (let s = 1; s < steps; s++) {
+            const t = s / steps;
+            const x = pts[i].x + (pts[i + 1].x - pts[i].x) * t;
+            const y = pts[i].y + (pts[i + 1].y - pts[i].y) * t;
+            addCell(Math.floor(x / CELL), Math.floor(y / CELL), rec.groupKey);
+          }
+        }
+      }
+    });
+
+    routeRecords.forEach((rec, idx) => {
+      const pts = projectedList[idx];
+      if (pts.length < 2) return;
+
+      let offsets = pts.map((p) => {
+        const cx = Math.floor(p.x / CELL);
+        const cy = Math.floor(p.y / CELL);
+        const localGroups = new Set();
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            const cell = grid.get(`${cx + dx},${cy + dy}`);
+            if (cell) {
+              cell.forEach((gk) => localGroups.add(gk));
+            }
+          }
+        }
+        if (localGroups.size <= 1) return 0;
+
+        const sorted = Array.from(localGroups).sort(
+          (a, b) => globalOrder.get(a) - globalOrder.get(b)
+        );
+        const localIdx = sorted.indexOf(rec.groupKey);
+        if (localIdx === -1) return 0;
+        const spacing = sorted.length > 5 ? 4 : 4.5;
+        return (localIdx - (sorted.length - 1) / 2) * spacing;
+      });
+
+      // Smooth offset transitions where corridors merge or diverge
+      for (let pass = 0; pass < 3; pass++) {
+        const next = new Array(offsets.length);
+        next[0] = offsets[0];
+        next[offsets.length - 1] = offsets[offsets.length - 1];
+        for (let i = 1; i < offsets.length - 1; i++) {
+          next[i] = 0.25 * offsets[i - 1] + 0.5 * offsets[i] + 0.25 * offsets[i + 1];
+        }
+        offsets = next;
+      }
+
+      rec.polyline.setLatLngs(applyVertexOffsets(pts, offsets));
     });
   }
 
@@ -240,28 +333,12 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     routeLayersById.clear();
     routeRecords = [];
 
-    const count = routeFeatures.length;
-    const groupByBase = count > 5;
-    const baseOrder = [];
-    if (groupByBase) {
-      routeFeatures.forEach((f) => {
-        const base = getBaseRouteNumber(f.properties.id);
-        if (!baseOrder.includes(base)) {
-          baseOrder.push(base);
-        }
-      });
-    }
+    const groupByBase = routeFeatures.length > 5;
 
-    const slotCount = groupByBase ? baseOrder.length : count;
-    const spacingPx = slotCount > 5 ? 4 : 5;
-
-    routeFeatures.forEach((feature, index) => {
+    routeFeatures.forEach((feature) => {
       const props = feature.properties;
       const isDiscontinued = props.status === 'discontinued';
-      const slotIndex = groupByBase
-        ? baseOrder.indexOf(getBaseRouteNumber(props.id))
-        : index;
-      const offsetPx = slotCount > 1 ? (slotIndex - (slotCount - 1) / 2) * spacingPx : 0;
+      const groupKey = groupByBase ? getBaseRouteNumber(props.id) : props.id;
 
       const coords =
         routeDirection === 'northbound' && Array.isArray(props.return_coordinates)
@@ -270,9 +347,8 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
 
       // GeoJSON coordinates are [lng, lat]; Leaflet requires [lat, lng].
       const rawLatLngs = coords.map(([lng, lat]) => [lat, lng]);
-      const displayLatLngs = computeOffsetLatLngs(rawLatLngs, offsetPx);
 
-      const polyline = L.polyline(displayLatLngs, {
+      const polyline = L.polyline(rawLatLngs, {
         color: props.color || '#2563eb',
         weight: 4,
         opacity: isDiscontinued ? 0.78 : 0.92,
@@ -295,8 +371,10 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
 
       polyline.addTo(routeLayerGroup);
       routeLayersById.set(props.id, polyline);
-      routeRecords.push({ polyline, rawLatLngs, offsetPx });
+      routeRecords.push({ polyline, rawLatLngs, groupKey });
     });
+
+    updateAllRouteOffsets();
   }
 
   /**
