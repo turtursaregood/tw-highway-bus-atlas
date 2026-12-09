@@ -69,11 +69,124 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     resizeObserver.observe(containerEl);
   }
 
+  const stopsPane = map.createPane('stopsPane');
+  stopsPane.style.zIndex = '650';
+
   const routeLayerGroup = L.layerGroup().addTo(map);
   const stopLayerGroup = L.layerGroup().addTo(map);
 
   const routeLayersById = new Map();
   const stopLayersById = new Map();
+  let routeRecords = [];
+  let stopRecords = [];
+
+  /**
+   * Compute loop-free parallel offset latLngs in screen pixel coordinates,
+   * decimating sub-offset segments at the current zoom and clamping miter spikes.
+   */
+  function computeOffsetLatLngs(latLngs, offsetPx) {
+    if (!offsetPx || latLngs.length < 2) {
+      return latLngs;
+    }
+
+    const minSegPx = Math.max(4, Math.abs(offsetPx) * 1.15);
+    const projected = latLngs.map((ll) => map.latLngToLayerPoint(ll));
+
+    const pts = [projected[0]];
+    for (let i = 1; i < projected.length - 1; i++) {
+      const last = pts[pts.length - 1];
+      if (projected[i].distanceTo(last) >= minSegPx) {
+        pts.push(projected[i]);
+      }
+    }
+    const lastProjected = projected[projected.length - 1];
+    if (pts.length === 1 || lastProjected.distanceTo(pts[pts.length - 1]) > 0.5) {
+      pts.push(lastProjected);
+    }
+
+    if (pts.length < 2) {
+      return latLngs;
+    }
+
+    const segNormals = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dx = pts[i + 1].x - pts[i].x;
+      const dy = pts[i + 1].y - pts[i].y;
+      const len = Math.hypot(dx, dy) || 1;
+      segNormals.push({ x: -dy / len, y: dx / len });
+    }
+
+    const maxMiter = 1.8 * Math.abs(offsetPx);
+    const offsetLatLngs = [];
+
+    for (let i = 0; i < pts.length; i++) {
+      let nx = 0;
+      let ny = 0;
+      let scale = offsetPx;
+
+      if (i === 0) {
+        nx = segNormals[0].x;
+        ny = segNormals[0].y;
+      } else if (i === pts.length - 1) {
+        const lastN = segNormals[segNormals.length - 1];
+        nx = lastN.x;
+        ny = lastN.y;
+      } else {
+        const nPrev = segNormals[i - 1];
+        const nNext = segNormals[i];
+        const bx = nPrev.x + nNext.x;
+        const by = nPrev.y + nNext.y;
+        const bLen = Math.hypot(bx, by);
+
+        if (bLen < 1e-4) {
+          nx = nNext.x;
+          ny = nNext.y;
+        } else {
+          nx = bx / bLen;
+          ny = by / bLen;
+          const dot = Math.max(nx * nPrev.x + ny * nPrev.y, 0.55);
+          scale = offsetPx / dot;
+          if (Math.abs(scale) > maxMiter) {
+            scale = Math.sign(offsetPx) * maxMiter;
+          }
+        }
+      }
+
+      const shifted = L.point(pts[i].x + nx * scale, pts[i].y + ny * scale);
+      offsetLatLngs.push(map.layerPointToLatLng(shifted));
+    }
+
+    return offsetLatLngs;
+  }
+
+  function updateAllRouteOffsets() {
+    routeRecords.forEach(({ polyline, rawLatLngs, offsetPx }) => {
+      polyline.setLatLngs(computeOffsetLatLngs(rawLatLngs, offsetPx));
+    });
+  }
+
+  function updateStopTooltips() {
+    const showAll = map.getZoom() >= 13;
+    stopRecords.forEach(({ marker, stop, isSelected }) => {
+      const shouldPermanent = Boolean(stop.major || isSelected || showAll);
+      const existing = marker.getTooltip();
+      if (existing && existing.options.permanent === shouldPermanent) {
+        return;
+      }
+      marker.unbindTooltip();
+      marker.bindTooltip(stop.name, {
+        permanent: shouldPermanent,
+        direction: 'top',
+        offset: [0, -8],
+        className: 'stop-label',
+      });
+    });
+  }
+
+  map.on('zoomend', () => {
+    updateAllRouteOffsets();
+    updateStopTooltips();
+  });
 
   function setTheme(dark) {
     applyBasemapThemeClass(dark);
@@ -114,29 +227,30 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
 
   /**
    * Render visible routes with dynamic centered parallel offsets so overlapping
-   * freeway segments remain visually distinct.
+   * freeway segments remain visually distinct without self-intersecting loops.
    */
   function renderRoutes(routeFeatures, onRouteSelect) {
     routeLayerGroup.clearLayers();
     routeLayersById.clear();
+    routeRecords = [];
 
     const count = routeFeatures.length;
-    const spacingPx = 6;
+    const spacingPx = 5;
 
     routeFeatures.forEach((feature, index) => {
       const props = feature.properties;
       const isDiscontinued = props.status === 'discontinued';
-      const offset = count > 1 ? (index - (count - 1) / 2) * spacingPx : 0;
+      const offsetPx = count > 1 ? (index - (count - 1) / 2) * spacingPx : 0;
 
       // GeoJSON coordinates are [lng, lat]; Leaflet requires [lat, lng].
-      const latLngs = feature.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      const rawLatLngs = feature.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      const displayLatLngs = computeOffsetLatLngs(rawLatLngs, offsetPx);
 
-      const polyline = L.polyline(latLngs, {
+      const polyline = L.polyline(displayLatLngs, {
         color: props.color || '#2563eb',
         weight: 4,
         opacity: isDiscontinued ? 0.78 : 0.92,
         dashArray: isDiscontinued ? '8, 8' : null,
-        offset,
         lineJoin: 'round',
         lineCap: 'round',
       });
@@ -155,6 +269,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
 
       polyline.addTo(routeLayerGroup);
       routeLayersById.set(props.id, polyline);
+      routeRecords.push({ polyline, rawLatLngs, offsetPx });
     });
   }
 
@@ -164,20 +279,17 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
   function renderStops(stops, activeStopId, onStopSelect) {
     stopLayerGroup.clearLayers();
     stopLayersById.clear();
+    stopRecords = [];
 
     stops.forEach((stop) => {
       const isSelected = stop.id === activeStopId;
       const marker = L.circleMarker([stop.lat, stop.lng], {
-        radius: isSelected ? 8 : 6,
+        pane: 'stopsPane',
+        radius: isSelected ? 8 : stop.major ? 7 : 5.5,
         color: isSelected ? '#1d4ed8' : '#0f172a',
         weight: isSelected ? 3 : 2,
         fillColor: isSelected ? '#60a5fa' : '#ffffff',
         fillOpacity: 1,
-      });
-
-      marker.bindTooltip(stop.name, {
-        direction: 'top',
-        offset: [0, -6],
       });
 
       marker.on('click', () => {
@@ -186,7 +298,10 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
 
       marker.addTo(stopLayerGroup);
       stopLayersById.set(stop.id, marker);
+      stopRecords.push({ marker, stop, isSelected });
     });
+
+    updateStopTooltips();
   }
 
   function focusRoute(routeId) {
