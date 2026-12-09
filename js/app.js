@@ -21,6 +21,7 @@ const state = {
   dayType: 'weekday',
   enabledRouteIds: new Set(),
   hiddenRouteIds: new Set(),
+  showStopLabels: true,
   mobileDrawerOpen: true,
 };
 
@@ -56,6 +57,8 @@ const el = {
   timetableCount: document.getElementById('timetable-count'),
   timetableList: document.getElementById('timetable-list'),
   timetableFootnote: document.getElementById('timetable-footnote'),
+  stopLabelsToggle: document.getElementById('stop-labels-toggle'),
+  stopLabelsText: document.getElementById('stop-labels-text'),
   themeToggle: document.getElementById('theme-toggle'),
   themeIcon: document.getElementById('theme-icon'),
   themeLabel: document.getElementById('theme-label'),
@@ -72,6 +75,12 @@ function applyTheme(dark, persist = false) {
   if (busMap) {
     busMap.setTheme(dark);
   }
+}
+
+function renderStopLabelsToggle() {
+  el.stopLabelsText.textContent = state.showStopLabels ? '站名：開' : '站名：關';
+  el.stopLabelsToggle.setAttribute('aria-pressed', String(state.showStopLabels));
+  el.stopLabelsToggle.classList.toggle('opacity-60', !state.showStopLabels);
 }
 
 function getFilteredRoutes() {
@@ -420,6 +429,14 @@ function bindEvents() {
     applyTheme(!state.isDark, true);
   });
 
+  el.stopLabelsToggle.addEventListener('click', () => {
+    state.showStopLabels = !state.showStopLabels;
+    renderStopLabelsToggle();
+    if (busMap) {
+      busMap.setShowStopLabels(state.showStopLabels);
+    }
+  });
+
   if (window.matchMedia) {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
       if (!localStorage.getItem(THEME_STORAGE_KEY)) {
@@ -518,6 +535,7 @@ function bindEvents() {
 
 async function init() {
   applyTheme(state.isDark, false);
+  renderStopLabelsToggle();
   renderTabs();
 
   const corridors = await fetchJson('data/corridors.json');

@@ -79,6 +79,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
   const stopLayersById = new Map();
   let routeRecords = [];
   let stopRecords = [];
+  let showStopLabels = true;
 
   /**
    * Project polyline coordinates and decimate sub-threshold segments at the current zoom.
@@ -261,7 +262,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
   function updateStopTooltips() {
     const showAll = map.getZoom() >= 13;
     stopRecords.forEach(({ marker, stop, isSelected }) => {
-      const shouldPermanent = Boolean(stop.major || isSelected || showAll);
+      const shouldPermanent = showStopLabels && Boolean(stop.major || isSelected || showAll);
       const existing = marker.getTooltip();
       if (existing && existing.options.permanent === shouldPermanent) {
         return;
@@ -274,6 +275,11 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
         className: 'stop-label',
       });
     });
+  }
+
+  function setShowStopLabels(visible) {
+    showStopLabels = Boolean(visible);
+    updateStopTooltips();
   }
 
   map.on('zoomend', () => {
@@ -429,6 +435,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
   return {
     setTheme,
     setView,
+    setShowStopLabels,
     renderRoutes,
     renderStops,
     focusRoute,
