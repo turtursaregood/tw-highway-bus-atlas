@@ -1,5 +1,5 @@
 ﻿param(
-  [double]$Epsilon = 0.00015
+  [double]$Epsilon = 0.00003
 )
 
 $ErrorActionPreference = 'Stop'
@@ -85,67 +85,65 @@ function Simplify-LineString {
   return $result.ToArray()
 }
 
-$routesConfig = @(
-  @{
-    id = '1822'
-    waypoints = @(
-      '121.5171,25.0489', # 台北轉運站
-      '121.5135,25.0630', # 重慶北路
-      '121.2512,24.9850', # 國道一號
-      '121.0010,24.7928', # 陽明交大光復路
-      '120.9967,24.7960', # 新竹清大站
-      '120.9716,24.8017'  # 新竹轉運站
-    )
-  },
-  @{
-    id = '9003'
-    waypoints = @(
-      '121.5171,25.0489', # 台北轉運站
-      '121.5135,25.0630', # 重慶北路
-      '121.2512,24.9850', # 國道一號
-      '120.9967,24.7960', # 新竹清大站
-      '120.9716,24.8017'  # 新竹轉運站
-    )
-  },
-  @{
-    id = '2011'
-    waypoints = @(
-      '121.5171,25.0489', # 台北轉運站
-      '121.5135,25.0630', # 重慶北路
-      '121.2512,24.9850', # 國道一號
-      '121.0010,24.7928', # 陽明交大光復路
-      '120.9967,24.7960', # 新竹清大站
-      '120.9742,24.8035', # 中華路／新竹火車站前
-      '120.9716,24.8017'  # 新竹轉運站
-    )
+function Get-OsrmLeg {
+  param(
+    [string]$Points,
+    [string]$Bearings
+  )
+
+  $url = "https://router.project-osrm.org/route/v1/driving/$Points`?overview=full&geometries=geojson"
+  if ($Bearings) {
+    $url += "&bearings=$Bearings"
   }
+
+  $resp = Invoke-RestMethod -Uri $url -Headers @{ 'User-Agent' = 'tw-highway-bus-atlas/1.0' }
+  if ($resp.code -ne 'Ok' -or -not $resp.routes -or $resp.routes.Count -eq 0) {
+    throw "OSRM leg failed ($Points): $($resp.code)"
+  }
+
+  return $resp.routes[0]
+}
+
+# Verified 4-leg bus corridor path:
+# 台北轉運站 -> 承德路一/二段 -> 民生西路 -> 重慶北路二/三段 -> 台北交流道
+# -> 國道一號 / 五楊高架道路 (中途不下高速公路) -> 新竹交流道 -> 光復路二段 -> 南大路 -> 新竹轉運站(後站)
+$legsSpec = @(
+  @{ points = '121.5177,25.0493;121.5178,25.0572'; bearings = '0,45;0,45' },
+  @{ points = '121.5176,25.0574;121.5138,25.0573'; bearings = '270,45;270,45' },
+  @{ points = '121.5137,25.0576;120.9765,24.8016'; bearings = '0,45;270,60' },
+  @{ points = '120.9764,24.8015;120.9726,24.8008'; bearings = '225,60;' }
 )
+
+$combinedRaw = New-Object System.Collections.Generic.List[object]
+$totalDistMeters = 0.0
+
+foreach ($leg in $legsSpec) {
+  $route = Get-OsrmLeg -Points $leg.points -Bearings $leg.bearings
+  $totalDistMeters += [double]$route.distance
+  $coords = $route.geometry.coordinates
+  for ($i = 0; $i -lt $coords.Count; $i++) {
+    # Skip overlapping junction point when stitching consecutive legs
+    if ($combinedRaw.Count -gt 0 -and $i -eq 0) {
+      continue
+    }
+    $combinedRaw.Add($coords[$i])
+  }
+}
+
+$distKm = [math]::Round($totalDistMeters / 1000.0, 2)
+if ($distKm -lt 70 -or $distKm -gt 85) {
+  throw "Implausible total distance: $distKm km"
+}
+
+$simplifiedCoords = Simplify-LineString -Points $combinedRaw.ToArray() -Tolerance $Epsilon
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $routesDir = Join-Path $repoRoot 'data\tpe-hsz\routes'
 $utf8NoBom = New-Object System.Text.UTF8Encoding $false
 
-foreach ($cfg in $routesConfig) {
-  $id = $cfg.id
+foreach ($id in @('1822', '9003', '2011')) {
   $filePath = Join-Path $routesDir "$id.geojson"
   $existing = [System.IO.File]::ReadAllText($filePath, $utf8NoBom) | ConvertFrom-Json
-
-  $coordStr = $cfg.waypoints -join ';'
-  $osrmUrl = "https://router.project-osrm.org/route/v1/driving/$coordStr`?overview=full&geometries=geojson"
-  $resp = Invoke-RestMethod -Uri $osrmUrl -Headers @{ 'User-Agent' = 'tw-highway-bus-atlas/1.0' }
-
-  if ($resp.code -ne 'Ok' -or -not $resp.routes -or $resp.routes.Count -eq 0) {
-    throw "OSRM failed for route $id : $($resp.code)"
-  }
-
-  $route = $resp.routes[0]
-  $distKm = [math]::Round($route.distance / 1000.0, 2)
-  if ($distKm -lt 60 -or $distKm -gt 110) {
-    throw "Implausible distance for route $id : $distKm km"
-  }
-
-  $rawCoords = $route.geometry.coordinates
-  $simplifiedCoords = Simplify-LineString -Points $rawCoords -Tolerance $Epsilon
 
   $updatedFeature = [ordered]@{
     type       = 'Feature'
@@ -159,5 +157,5 @@ foreach ($cfg in $routesConfig) {
   $jsonOut = ($updatedFeature | ConvertTo-Json -Depth 10) + "`n"
   [System.IO.File]::WriteAllText($filePath, $jsonOut, $utf8NoBom)
 
-  Write-Output ("Route {0}: dist={1} km, raw_pts={2}, rdp_pts={3}" -f $id, $distKm, $rawCoords.Count, $simplifiedCoords.Count)
+  Write-Output ("Route {0}: dist={1} km, raw_pts={2}, rdp_pts={3}" -f $id, $distKm, $combinedRaw.Count, $simplifiedCoords.Count)
 }

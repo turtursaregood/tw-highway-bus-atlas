@@ -19,6 +19,7 @@ const state = {
   direction: 'southbound',
   dayType: 'weekday',
   enabledRouteIds: new Set(),
+  hiddenRouteIds: new Set(),
   mobileDrawerOpen: true,
 };
 
@@ -123,27 +124,30 @@ function renderTimelineControls() {
     : 'rounded-md bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300';
 }
 
-function renderRouteList(visibleRoutes) {
-  el.visibleRouteCount.textContent = `顯示 ${visibleRoutes.length} / ${state.routes.length} 條`;
+function renderRouteList(filteredRoutes, mapVisibleCount) {
+  el.visibleRouteCount.textContent = `地圖顯示 ${mapVisibleCount} / ${filteredRoutes.length} 條`;
   el.routeList.innerHTML = '';
 
-  if (visibleRoutes.length === 0) {
+  if (filteredRoutes.length === 0) {
     el.routeList.innerHTML =
       '<div class="rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400 dark:border-slate-700 dark:text-slate-500">目前條件下無符合的路線</div>';
     return;
   }
 
-  visibleRoutes.forEach((feature) => {
+  filteredRoutes.forEach((feature) => {
     const props = feature.properties;
     const isDiscontinued = props.status === 'discontinued';
+    const isVisible = !state.hiddenRouteIds.has(props.id);
     const years = props.end_year
       ? `${props.start_year} – ${props.end_year}`
       : `${props.start_year} – 營運中`;
 
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className =
-      'w-full rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-blue-400 hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/70 dark:hover:border-blue-500';
+    const card = document.createElement('div');
+    card.role = 'button';
+    card.tabIndex = 0;
+    card.className = `w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-blue-400 hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/70 dark:hover:border-blue-500 ${
+      isVisible ? '' : 'opacity-55'
+    }`;
 
     const lineStyle = isDiscontinued
       ? `border-top: 3px dashed ${props.color};`
@@ -151,9 +155,15 @@ function renderRouteList(visibleRoutes) {
 
     card.innerHTML = `
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="inline-block w-6 shrink-0" style="${lineStyle}"></span>
-          <span class="text-sm font-bold text-slate-900 dark:text-white">${props.name}</span>
+        <div class="flex min-w-0 items-center gap-2">
+          <input
+            type="checkbox"
+            class="route-visibility-checkbox h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700"
+            ${isVisible ? 'checked' : ''}
+            aria-label="顯示或隱藏 ${props.name}"
+          />
+          <span class="inline-block w-5 shrink-0" style="${lineStyle}"></span>
+          <span class="truncate text-sm font-bold text-slate-900 dark:text-white">${props.name}</span>
         </div>
         <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
           isDiscontinued
@@ -163,17 +173,41 @@ function renderRouteList(visibleRoutes) {
           ${isDiscontinued ? '歷史停駛' : '現行營運'}
         </span>
       </div>
-      <div class="mt-1.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+      <div class="mt-1.5 flex items-center justify-between pl-6 text-[11px] text-slate-500 dark:text-slate-400">
         <span>業者：${props.operator}</span>
         <span class="tabular-nums">${years}</span>
       </div>
-      <p class="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+      <p class="mt-1 line-clamp-2 pl-6 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
         ${props.description || ''}
       </p>
     `;
 
+    const checkbox = card.querySelector('.route-visibility-checkbox');
+    checkbox.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+    checkbox.addEventListener('change', (e) => {
+      e.stopPropagation();
+      if (e.target.checked) {
+        state.hiddenRouteIds.delete(props.id);
+      } else {
+        state.hiddenRouteIds.add(props.id);
+      }
+      refreshRoutesAndMap();
+    });
+
     card.addEventListener('click', () => {
-      busMap.focusRoute(props.id);
+      if (isVisible) {
+        busMap.focusRoute(props.id);
+      }
+    });
+    card.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target === card) {
+        e.preventDefault();
+        if (isVisible) {
+          busMap.focusRoute(props.id);
+        }
+      }
     });
 
     el.routeList.appendChild(card);
@@ -241,12 +275,15 @@ function refreshTimetable() {
 }
 
 function refreshRoutesAndMap() {
-  const visibleRoutes = getFilteredRoutes();
+  const filteredRoutes = getFilteredRoutes();
+  const mapVisibleRoutes = filteredRoutes.filter(
+    (feature) => !state.hiddenRouteIds.has(feature.properties.id)
+  );
   renderStatusButtons();
   renderTimelineControls();
-  renderRouteList(visibleRoutes);
+  renderRouteList(filteredRoutes, mapVisibleRoutes.length);
 
-  busMap.renderRoutes(visibleRoutes, () => {
+  busMap.renderRoutes(mapVisibleRoutes, () => {
     // Popup opens automatically on map click
   });
   busMap.renderStops(state.stops, state.selectedStopId, handleStopSelected);
