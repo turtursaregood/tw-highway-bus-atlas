@@ -96,6 +96,7 @@ function Get-OsrmLeg {
     $url += "&bearings=$Bearings"
   }
 
+  Start-Sleep -Milliseconds 150
   $resp = Invoke-RestMethod -Uri $url -Headers @{ 'User-Agent' = 'tw-highway-bus-atlas/1.0' }
   if ($resp.code -ne 'Ok' -or -not $resp.routes -or $resp.routes.Count -eq 0) {
     throw "OSRM leg failed ($Points): $($resp.code)"
@@ -107,12 +108,19 @@ function Get-OsrmLeg {
 function Build-CombinedPath {
   param(
     [array]$LegsSpec,
+    [array]$PrependCoords = @(),
     [array]$AppendCoords = @(),
-    [double]$ExtraMeters = 0.0
+    [double]$ExtraMeters = 0.0,
+    [double]$MinKm = 60.0,
+    [double]$MaxKm = 115.0
   )
 
   $combined = New-Object System.Collections.Generic.List[object]
   $totalDist = 0.0
+
+  foreach ($pt in $PrependCoords) {
+    $combined.Add($pt)
+  }
 
   foreach ($leg in $LegsSpec) {
     $route = Get-OsrmLeg -Points $leg.points -Bearings $leg.bearings
@@ -132,8 +140,8 @@ function Build-CombinedPath {
   $totalDist += $ExtraMeters
 
   $distKm = [math]::Round($totalDist / 1000.0, 2)
-  if ($distKm -lt 70 -or $distKm -gt 85) {
-    throw "Implausible total distance: $distKm km"
+  if ($distKm -lt $MinKm -or $distKm -gt $MaxKm) {
+    throw "Implausible total distance: $distKm km (expected $MinKm..$MaxKm km)"
   }
 
   $simplified = Simplify-LineString -Points $combined.ToArray() -Tolerance $Epsilon
@@ -197,74 +205,350 @@ function Snap-PointToPolyline {
   }
 }
 
-# 去程（往新竹）：臺北轉運站 -> 承德路 -> 民生西路 -> 重慶北路 -> 台北交流道 -> 中山高/五楊高架 -> 新竹交流道 -> 光復路二段 -> 公園路 -> 右轉公竹路 -> 客運車專用道 -> 新竹轉運站
-$southboundLegs = @(
-  @{ points = '121.5177,25.0493;121.5178,25.0572'; bearings = '0,45;0,45' },
-  @{ points = '121.5176,25.0574;121.5138,25.0573'; bearings = '270,45;270,45' },
-  @{ points = '121.5137,25.0576;120.9918,24.7997'; bearings = '0,45;290,60' },
-  @{ points = '120.9918,24.7997;120.97853,24.80230;120.97539,24.80052;120.97454,24.80166'; bearings = '' }
-)
-$busLaneCoords = @(
+# =====================================================================
+# Shared reusable segments
+# =====================================================================
+
+# 新竹轉運站客運專用道（去程進入／返程離開）
+$busLaneInCoords = @(
   @(120.97447, 24.80164),
   @(120.97318, 24.80087),
   @(120.97268, 24.80070)
 )
+$busLaneOutCoords = @(
+  @(120.97268, 24.80070),
+  @(120.97318, 24.80087),
+  @(120.97447, 24.80164)
+)
 
-# 返程（往台北）：新竹轉運站 -> 客運專用道/公竹路 -> 公園路 -> 光復路二段 -> 新竹交流道 -> 五楊高架北上 -> 台北交流道 -> 重慶北路 -> 南京西路 -> 承德路 -> 臺北轉運站
-$northboundLegs = @(
-  @{ points = '120.9730,24.8007;120.9785,24.8023;120.9990,24.7955'; bearings = ';60,60;120,60' },
-  @{ points = '120.9990,24.7955;121.30511,25.04046;121.5145,25.0541'; bearings = '120,60;45,60;90,45' },
+# 臺北轉運站去程市區段：承德路 -> 民生西路 -> 重慶北路
+$tpeStationOutLegs = @(
+  @{ points = '121.5179,25.0500;121.5178,25.0572'; bearings = '0,45;0,45' },
+  @{ points = '121.5176,25.0574;121.5138,25.0573'; bearings = '270,45;270,45' }
+)
+
+# 臺北轉運站返程市區段：重慶北路 -> 南京西路 -> 承德路 -> 臺北轉運站
+$tpeStationInLegs = @(
   @{ points = '121.5145,25.0541;121.5176,25.0540'; bearings = '90,45;90,45' },
   @{ points = '121.5177,25.0538;121.5176,25.0493'; bearings = '180,45;180,45' }
 )
 
-$sbResult = Build-CombinedPath -LegsSpec $southboundLegs -AppendCoords $busLaneCoords -ExtraMeters 220.0
-$nbResult = Build-CombinedPath -LegsSpec $northboundLegs
+# 新竹市區去程段：光復路二段(馬偕) -> 公園站 -> 公竹公園路口右轉 -> 公竹路客運專用道口
+$hszCityInLeg = @{
+  points   = '120.9918,24.7997;120.97853,24.80230;120.97539,24.80052;120.97454,24.80166'
+  bearings = ''
+}
 
-Write-Output ("Southbound: dist={0} km, raw_pts={1}, rdp_pts={2}" -f $sbResult.distKm, $sbResult.rawCount, $sbResult.simplified.Count)
-Write-Output ("Northbound: dist={0} km, raw_pts={1}, rdp_pts={2}" -f $nbResult.distKm, $nbResult.rawCount, $nbResult.simplified.Count)
+# 新竹市區返程段：公竹路客運專用道口 -> 公竹公園路口左轉 -> 公園站 -> 光復路二段(清大/陽明交大)
+$hszCityOutLeg = @{
+  points   = '120.97454,24.80166;120.97539,24.80052;120.97853,24.80230;120.9990,24.7955'
+  bearings = ';;60,60;120,60'
+}
 
+# =====================================================================
+# 1. 主線走廊：1822 / 9003 / 2011（臺北轉運站 <-> 國1五楊 <-> 新竹轉運站）
+# =====================================================================
+Write-Output 'Building mainline (1822 / 9003 / 2011)...'
+$mainSb = Build-CombinedPath -LegsSpec (
+  $tpeStationOutLegs + @(
+    @{ points = '121.5137,25.0576;120.9918,24.7997'; bearings = '0,45;290,60' },
+    $hszCityInLeg
+  )
+) -AppendCoords $busLaneInCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 85
+
+$mainNb = Build-CombinedPath -LegsSpec (
+  @(
+    $hszCityOutLeg,
+    @{ points = '120.9990,24.7955;121.30511,25.04046;121.5145,25.0541'; bearings = '120,60;45,60;90,45' }
+  ) + $tpeStationInLegs
+) -PrependCoords $busLaneOutCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 85
+
+Write-Output ("  Mainline SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $mainSb.distKm, $mainSb.simplified.Count, $mainNb.distKm, $mainNb.simplified.Count)
+
+# =====================================================================
+# 2. 香山支線：1822A / 2011B（臺北轉運站 <-> 國1五楊/國3茄苳 <-> 中華/玄奘/元培）
+# =====================================================================
+Write-Output 'Building Xiangshan branch (1822A / 2011B)...'
+$xsSb = Build-CombinedPath -LegsSpec (
+  $tpeStationOutLegs + @(
+    @{ points = '121.5137,25.0576;121.5139,25.0750;121.30511,25.04046;120.95336,24.75611;120.9424,24.7734;120.94075,24.77661'; bearings = '0,45;0,45;225,60;;;' }
+  )
+) -MinKm 75 -MaxKm 105
+
+$xsNb = Build-CombinedPath -LegsSpec (
+  @(
+    @{ points = '120.94075,24.77661;120.9424,24.7734;120.95336,24.75611;121.30511,25.04046;121.5145,25.0541'; bearings = ';;;45,60;90,45' }
+  ) + $tpeStationInLegs
+) -MinKm 75 -MaxKm 105
+
+Write-Output ("  Xiangshan SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $xsSb.distKm, $xsSb.simplified.Count, $xsNb.distKm, $xsNb.simplified.Count)
+
+# =====================================================================
+# 3. 2011C 支線（臺北轉運站 <-> 國1 <-> 陽明交大南大門 <-> 香山轉運站/玄奘/元培）
+# =====================================================================
+Write-Output 'Building 2011C (via NYCU South Gate -> Xiangshan)...'
+$r2011cSb = Build-CombinedPath -LegsSpec (
+  $tpeStationOutLegs + @(
+    @{ points = '121.5137,25.0576;120.9975,24.7842'; bearings = '0,45;' },
+    @{ points = '120.9975,24.7842;120.95336,24.75611;120.9424,24.7734;120.94075,24.77661'; bearings = '' }
+  )
+) -MinKm 75 -MaxKm 110
+
+$r2011cNb = Build-CombinedPath -LegsSpec (
+  @(
+    @{ points = '120.94075,24.77661;120.9424,24.7734;120.95336,24.75611;120.9975,24.7842'; bearings = '' },
+    @{ points = '120.9975,24.7842;121.30511,25.04046;121.5145,25.0541'; bearings = ';45,60;90,45' }
+  ) + $tpeStationInLegs
+) -MinKm 75 -MaxKm 110
+
+Write-Output ("  2011C SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r2011cSb.distKm, $r2011cSb.simplified.Count, $r2011cNb.distKm, $r2011cNb.simplified.Count)
+
+# =====================================================================
+# 4. 1728 亞聯客運（仁愛敦化 <-> 公館/景美/大坪林/中央新村 <-> 國3 <-> 龍潭 <-> 竹科 <-> 新竹轉運站）
+# =====================================================================
+Write-Output 'Building 1728 (Yalan Bus via Freeway 3 & Longtan)...'
+$r1728Sb = Build-CombinedPath -LegsSpec @(
+  @{ points = '121.54737,25.03800;121.53383,25.01507;121.54111,24.99332;121.54109,24.98367;121.52488,24.97640'; bearings = '' },
+  @{ points = '121.52488,24.97640;121.22175,24.85650;121.00561,24.77975;120.9918,24.7997'; bearings = '' },
+  $hszCityInLeg
+) -AppendCoords $busLaneInCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 105
+
+$r1728Nb = Build-CombinedPath -LegsSpec @(
+  $hszCityOutLeg,
+  @{ points = '120.9990,24.7955;121.00561,24.77975;121.22175,24.85650;121.52488,24.97640'; bearings = '120,60;;;' },
+  @{ points = '121.52488,24.97640;121.54109,24.98367;121.54111,24.99332;121.53383,25.01507;121.54737,25.03800'; bearings = '' }
+) -PrependCoords $busLaneOutCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 105
+
+Write-Output ("  1728 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r1728Sb.distKm, $r1728Sb.simplified.Count, $r1728Nb.distKm, $r1728Nb.simplified.Count)
+
+# =====================================================================
+# 5. 5500 建明／首都客運（歷史停駛：市府轉運站 <-> 忠孝東路/松江路 <-> 圓山交流道/國1 <-> 新竹轉運站）
+# =====================================================================
+Write-Output 'Building 5500 (Historical: City Hall -> Zhongxiao E -> Songjiang -> Hsinchu)...'
+$r5500Sb = Build-CombinedPath -LegsSpec @(
+  @{ points = '121.56514,25.04054;121.54412,25.04173;121.5331,25.0580'; bearings = ';;0,45' },
+  @{ points = '121.5331,25.0580;120.9918,24.7997'; bearings = '0,60;290,60' },
+  $hszCityInLeg
+) -AppendCoords $busLaneInCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 95
+
+$r5500Nb = Build-CombinedPath -LegsSpec @(
+  $hszCityOutLeg,
+  @{ points = '120.9990,24.7955;121.5331,25.0580'; bearings = '120,60;180,60' },
+  @{ points = '121.5331,25.0580;121.54412,25.04173;121.56514,25.04054'; bearings = '180,45;;' }
+) -PrependCoords $busLaneOutCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 95
+
+Write-Output ("  5500 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r5500Sb.distKm, $r5500Sb.simplified.Count, $r5500Nb.distKm, $r5500Nb.simplified.Count)
+
+# =====================================================================
+# 6. 1653 統聯客運（歷史停駛：板橋轉運站 <-> 中和站 <-> 國3 <-> 龍潭站 <-> 科技生活館）
+# =====================================================================
+Write-Output 'Building 1653 (Historical Ubus: Banqiao -> Zhonghe -> Freeway 3 -> Longtan -> HSP)...'
+$r1653Sb = Build-CombinedPath -LegsSpec @(
+  @{ points = '121.46346,25.01489;121.4855,25.0015;121.22175,24.85650;121.00561,24.77975'; bearings = ';160,60;;' }
+) -MinKm 60 -MaxKm 95
+
+$r1653Nb = Build-CombinedPath -LegsSpec @(
+  @{ points = '121.00561,24.77975;121.22175,24.85650;121.4855,25.0015;121.46346,25.01489'; bearings = ';;340,60;' }
+) -MinKm 60 -MaxKm 95
+
+Write-Output ("  1653 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r1653Sb.distKm, $r1653Sb.simplified.Count, $r1653Nb.distKm, $r1653Nb.simplified.Count)
+
+# =====================================================================
+# 7. 3777 阿羅哈客運（歷史停駛：板橋轉運站 <-> 中和站 <-> 國3/新竹系統/國1 <-> 光復路 <-> 新竹轉運站）
+# =====================================================================
+Write-Output 'Building 3777 (Historical Aloha: Banqiao -> Zhonghe -> Freeway 3 -> Hsinchu)...'
+$r3777Sb = Build-CombinedPath -LegsSpec @(
+  @{ points = '121.46346,25.01489;121.4855,25.0015;121.2600,24.8750;120.9918,24.7997'; bearings = ';160,60;;' },
+  $hszCityInLeg
+) -AppendCoords $busLaneInCoords -ExtraMeters 220.0 -MinKm 65 -MaxKm 100
+
+$r3777Nb = Build-CombinedPath -LegsSpec @(
+  $hszCityOutLeg,
+  @{ points = '120.9990,24.7955;121.2600,24.8750;121.4855,25.0015;121.46346,25.01489'; bearings = '120,60;;340,60;' }
+) -PrependCoords $busLaneOutCoords -ExtraMeters 220.0 -MinKm 65 -MaxKm 100
+
+Write-Output ("  3777 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r3777Sb.distKm, $r3777Sb.simplified.Count, $r3777Nb.distKm, $r3777Nb.simplified.Count)
+
+# =====================================================================
+# Write all 10 route GeoJSON files
+# =====================================================================
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $routesDir = Join-Path $repoRoot 'data\tpe-hsz\routes'
 $utf8NoBom = New-Object System.Text.UTF8Encoding $false
 
-foreach ($id in @('1822', '9003', '2011')) {
-  $filePath = Join-Path $routesDir "$id.geojson"
-  $existing = [System.IO.File]::ReadAllText($filePath, $utf8NoBom) | ConvertFrom-Json
-
-  $props = [ordered]@{}
-  foreach ($p in $existing.properties.PSObject.Properties) {
-    $props[$p.Name] = $p.Value
+$routeDefs = @(
+  @{
+    id          = '1822'
+    name        = '1822 台北－新竹'
+    operator    = '國光客運'
+    status      = 'active'
+    start_year  = 1990
+    end_year    = $null
+    color       = '#2563eb'
+    description = '國光客運經典北竹國道路線，經臺北轉運站、重慶北路、國道一號（五楊高架）、陽明交大、清大至新竹轉運站。'
+    sb          = $mainSb.simplified
+    nb          = $mainNb.simplified
+  },
+  @{
+    id          = '1822A'
+    name        = '1822A 台北－新竹（經中華大學）'
+    operator    = '國光客運'
+    status      = 'active'
+    start_year  = 2013
+    end_year    = $null
+    color       = '#0284c7'
+    description = '國光客運 1822 支線，經國道一號轉國道三號茄苳交流道，服務香山轉運站（中華大學）、玄奘大學與元培大學。'
+    sb          = $xsSb.simplified
+    nb          = $xsNb.simplified
+  },
+  @{
+    id          = '9003'
+    name        = '9003 台北－新竹'
+    operator    = '三重／新竹客運'
+    status      = 'active'
+    start_year  = 2002
+    end_year    = $null
+    color       = '#16a34a'
+    description = '聯營高頻路線，由臺北轉運站出發，經重慶北路、國道一號（五楊高架）、清大站直達新竹轉運站。'
+    sb          = $mainSb.simplified
+    nb          = $mainNb.simplified
+  },
+  @{
+    id          = '2011'
+    name        = '2011 台北－新竹'
+    operator    = '豪泰客運'
+    status      = 'active'
+    start_year  = 2001
+    end_year    = $null
+    color       = '#ea580c'
+    description = '豪泰客運主力路線，提供密集班次往返臺北轉運站、重慶北路、陽明交大、清大與新竹轉運站。'
+    sb          = $mainSb.simplified
+    nb          = $mainNb.simplified
+  },
+  @{
+    id          = '2011B'
+    name        = '2011B 香山－台北（經茄苳交流道）'
+    operator    = '豪泰客運'
+    status      = 'active'
+    start_year  = 2015
+    end_year    = $null
+    color       = '#f59e0b'
+    description = '豪泰客運 2011 固定班次支線，經國道三號茄苳交流道直達香山轉運站（中華大學）、玄奘大學與元培大學（主要為香山往台北北上班次，不繞經陽明交大南大門）。'
+    sb          = $xsSb.simplified
+    nb          = $xsNb.simplified
+  },
+  @{
+    id          = '2011C'
+    name        = '2011C 台北－香山（經陽明交大南大門）'
+    operator    = '豪泰客運'
+    status      = 'active'
+    start_year  = 2016
+    end_year    = $null
+    color       = '#d97706'
+    description = '豪泰客運 2011 校園支線，由臺北轉運站出發經國道一號繞駛陽明交大光復校區南大門，續往香山轉運站（中華大學）、玄奘大學與元培大學。'
+    sb          = $r2011cSb.simplified
+    nb          = $r2011cNb.simplified
+  },
+  @{
+    id          = '1728'
+    name        = '1728 台北－龍潭－新竹'
+    operator    = '亞聯客運'
+    status      = 'active'
+    start_year  = 2000
+    end_year    = $null
+    color       = '#0d9488'
+    description = '北竹走廊唯一全程主走國道三號之現役國道路線，串聯仁愛敦化、公館、景美、新店大坪林、中央新村、龍潭轉運站、竹科科技生活館與新竹轉運站。'
+    sb          = $r1728Sb.simplified
+    nb          = $r1728Nb.simplified
+  },
+  @{
+    id          = '5500'
+    name        = '5500 台北－新竹（歷史停駛）'
+    operator    = '建明客運（後期首都代駛）'
+    status      = 'discontinued'
+    start_year  = 1997
+    end_year    = 2020
+    color       = '#9333ea'
+    description = '建明客運（飛狗巴士）1997 年闢駛、2017 年改由首都客運代駛並於 2020 年 5 月停駛。台北端行經市府轉運站、忠孝東路（忠孝復興）、松江路（行天宮）由圓山交流道上國道一號往返新竹轉運站。'
+    sb          = $r5500Sb.simplified
+    nb          = $r5500Nb.simplified
+  },
+  @{
+    id          = '1653'
+    name        = '1653 板橋－國道3號－竹科（歷史停駛）'
+    operator    = '統聯客運'
+    status      = 'discontinued'
+    start_year  = 2004
+    end_year    = 2015
+    color       = '#dc2626'
+    description = '統聯客運曾經營之新北－竹科國道路線，由板橋轉運站出發經中和站、國道三號、龍潭站直達新竹科學園區科技生活館，已於 2015 年停駛。'
+    sb          = $r1653Sb.simplified
+    nb          = $r1653Nb.simplified
+  },
+  @{
+    id          = '3777'
+    name        = '3777 板橋－新竹（歷史停駛）'
+    operator    = '阿羅哈客運'
+    status      = 'discontinued'
+    start_year  = 2005
+    end_year    = 2020
+    color       = '#db2777'
+    description = '阿羅哈客運曾經營之板橋－新竹國道路線，由板橋轉運站出發經中和站、國道三號轉國道一號新竹交流道、陽明交大、清大至新竹轉運站，已於 2020 年 7 月停駛。'
+    sb          = $r3777Sb.simplified
+    nb          = $r3777Nb.simplified
   }
-  $props['return_coordinates'] = $nbResult.simplified
+)
 
-  $updatedFeature = [ordered]@{
+$routesById = @{}
+foreach ($rd in $routeDefs) {
+  $routesById[$rd.id] = $rd
+  $filePath = Join-Path $routesDir "$($rd.id).geojson"
+
+  $feature = [ordered]@{
     type       = 'Feature'
-    properties = $props
+    properties = [ordered]@{
+      id                 = $rd.id
+      name               = $rd.name
+      operator           = $rd.operator
+      status             = $rd.status
+      start_year         = $rd.start_year
+      end_year           = $rd.end_year
+      color              = $rd.color
+      description        = $rd.description
+      return_coordinates = $rd.nb
+    }
     geometry   = [ordered]@{
       type        = 'LineString'
-      coordinates = $sbResult.simplified
+      coordinates = $rd.sb
     }
   }
 
-  $jsonOut = ($updatedFeature | ConvertTo-Json -Depth 10) + "`n"
+  $jsonOut = ($feature | ConvertTo-Json -Depth 10) + "`n"
   [System.IO.File]::WriteAllText($filePath, $jsonOut, $utf8NoBom)
 }
 
-# Snap every stop in stops.json onto the exact road-snapped polyline
+# =====================================================================
+# Snap every stop in stops.json onto a matching route's road-snapped polyline
+# =====================================================================
 $stopsPath = Join-Path $repoRoot 'data\tpe-hsz\stops.json'
 $stops = [System.IO.File]::ReadAllText($stopsPath, $utf8NoBom) | ConvertFrom-Json
 
 foreach ($stop in $stops) {
   $dirs = @($stop.directions)
   $useNb = ($dirs.Count -eq 1 -and $dirs[0] -eq 'northbound')
-  $targetLine = if ($useNb) { $nbResult.simplified } else { $sbResult.simplified }
+  $firstRouteId = $stop.routes[0]
+  $rd = $routesById[$firstRouteId]
+  if (-not $rd) {
+    throw "Stop $($stop.id) references unknown route $firstRouteId"
+  }
+  $targetLine = if ($useNb) { $rd.nb } else { $rd.sb }
 
   $snapped = Snap-PointToPolyline -Lng ([double]$stop.lng) -Lat ([double]$stop.lat) -Polyline $targetLine
   $stop.lat = $snapped.lat
   $stop.lng = $snapped.lng
-  Write-Output ("Snap {0} ({1}): moved {2}m -> {3}, {4}" -f $stop.id, $stop.name, $snapped.meters, $snapped.lat, $snapped.lng)
+  Write-Output ("Snap {0} ({1}) via {2}: moved {3}m -> {4}, {5}" -f $stop.id, $stop.name, $firstRouteId, $snapped.meters, $snapped.lat, $snapped.lng)
 }
 
 $stopsOut = ($stops | ConvertTo-Json -Depth 10) + "`n"
 [System.IO.File]::WriteAllText($stopsPath, $stopsOut, $utf8NoBom)
+Write-Output 'Done! All 10 routes generated and 33 stops snapped.'

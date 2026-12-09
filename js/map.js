@@ -235,7 +235,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     routeRecords = [];
 
     const count = routeFeatures.length;
-    const spacingPx = 5;
+    const spacingPx = count > 6 ? 3.5 : 5;
 
     routeFeatures.forEach((feature, index) => {
       const props = feature.properties;

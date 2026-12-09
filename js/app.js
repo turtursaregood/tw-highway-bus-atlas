@@ -106,10 +106,16 @@ function renderRouteDirButtons() {
   });
 }
 
-function getStopsForRouteDirection() {
-  return state.stops.filter(
-    (s) => !Array.isArray(s.directions) || s.directions.includes(state.routeDirection)
-  );
+function getStopsForRouteDirection(visibleRoutes = null) {
+  const visibleIds = visibleRoutes
+    ? new Set(visibleRoutes.map((f) => f.properties.id))
+    : null;
+  return state.stops.filter((s) => {
+    const dirOk = !Array.isArray(s.directions) || s.directions.includes(state.routeDirection);
+    if (!dirOk) return false;
+    if (!visibleIds) return true;
+    return !Array.isArray(s.routes) || s.routes.some((rId) => visibleIds.has(rId));
+  });
 }
 
 function renderTabs() {
@@ -308,7 +314,11 @@ function refreshRoutesAndMap() {
     },
     state.routeDirection
   );
-  busMap.renderStops(getStopsForRouteDirection(), state.selectedStopId, handleStopSelected);
+  busMap.renderStops(
+    getStopsForRouteDirection(mapVisibleRoutes),
+    state.selectedStopId,
+    handleStopSelected
+  );
 }
 
 function handleStopSelected(stopId) {
@@ -317,7 +327,14 @@ function handleStopSelected(stopId) {
   updateStopMetadata();
   renderTabs();
   refreshTimetable();
-  busMap.renderStops(getStopsForRouteDirection(), state.selectedStopId, handleStopSelected);
+  const visibleRoutes = getFilteredRoutes().filter(
+    (feature) => !state.hiddenRouteIds.has(feature.properties.id)
+  );
+  busMap.renderStops(
+    getStopsForRouteDirection(visibleRoutes),
+    state.selectedStopId,
+    handleStopSelected
+  );
   busMap.focusStop(stopId);
 
   if (!state.mobileDrawerOpen) {
