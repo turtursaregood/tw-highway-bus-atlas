@@ -250,23 +250,33 @@ $tpeStationOutLegs = @(
   @{ points = '121.5176,25.0574;121.5138,25.0573'; bearings = '270,45;270,45' }
 )
 
+$tpeSouthExitCoords = @(
+  @(121.51866, 25.04879),
+  @(121.51823, 25.04886),
+  @(121.51800, 25.04874),
+  @(121.51747, 25.04874),
+  @(121.51663, 25.04888),
+  @(121.51655, 25.04885)
+)
+$tpeSouthEntryCoords = @(
+  @(121.51695, 25.05091),
+  @(121.51677, 25.04999),
+  @(121.51675, 25.04969),
+  @(121.51676, 25.04965),
+  @(121.51699, 25.04960),
+  @(121.51768, 25.04950),
+  @(121.51824, 25.04937),
+  @(121.51869, 25.04930),
+  @(121.51889, 25.04924),
+  @(121.51882, 25.04883),
+  @(121.51866, 25.04879)
+)
+
 # 臺北轉運站返程市區段：重慶北路 -> 南京西路 -> 承德路一段 -> 進站通道 -> 臺北轉運站大樓月台
 $tpeStationInLegs = @(
   @{ points = '121.5143,25.0541;121.5162,25.0535;121.51695,25.05091'; bearings = '180,60;90,45;180,60' },
   @{
-    coords = @(
-      @(121.51695, 25.05091),
-      @(121.51677, 25.04999),
-      @(121.51675, 25.04969),
-      @(121.51676, 25.04965),
-      @(121.51699, 25.04960),
-      @(121.51768, 25.04950),
-      @(121.51824, 25.04937),
-      @(121.51869, 25.04930),
-      @(121.51889, 25.04924),
-      @(121.51882, 25.04883),
-      @(121.51866, 25.04879)
-    )
+    coords = $tpeSouthEntryCoords
     meters = 420.0
   }
 )
@@ -439,6 +449,58 @@ $r3777Nb = Build-CombinedPath -LegsSpec @(
 Write-Output ("  3777 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r3777Sb.distKm, $r3777Sb.simplified.Count, $r3777Nb.distKm, $r3777Nb.simplified.Count)
 
 # =====================================================================
+# 8. 2011A 豪泰客運（歷史經東光路／新竹監理站支線）
+# =====================================================================
+Write-Output 'Building 2011A (Historical: Taipei -> Dongguang Overpass -> DMV -> Hsinchu)...'
+$r2011aSb = Build-CombinedPath -LegsSpec (
+  $tpeStationOutLegs + @(
+    @{ points = '121.5137,25.0576;120.9918,24.7997'; bearings = '0,45;290,60' },
+    @{ points = '120.9918,24.7997;120.98634,24.80133;120.9872,24.8045;120.98349,24.81133;120.97539,24.80052;120.97454,24.80166'; bearings = '' }
+  )
+) -AppendCoords $busLaneInCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 90
+
+$r2011aNb = Build-CombinedPath -LegsSpec (
+  @(
+    @{ points = '120.97454,24.80166;120.97539,24.80052;120.9788,24.8065;120.98349,24.81133;120.9872,24.8045;120.9990,24.7955'; bearings = ';;;;;120,60' },
+    @{ points = '120.9990,24.7955;121.30511,25.04046;121.5143,25.0541'; bearings = '120,60;45,60;180,60' }
+  ) + $tpeStationInLegs
+) -PrependCoords $busLaneOutCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 90
+
+Write-Output ("  2011A SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r2011aSb.distKm, $r2011aSb.simplified.Count, $r2011aNb.distKm, $r2011aNb.simplified.Count)
+
+# =====================================================================
+# 9. 1820 / 1820A / 1821 國光客運（臺北－西門/萬華/板橋－國3－龍潭/關西－竹東）
+# =====================================================================
+Write-Output 'Building 1820 / 1820A / 1821 (Taipei - Longtan - Guanxi - Zhudong)...'
+$r1820Sb = Build-CombinedPath -LegsSpec @(
+  @{ points = '121.51639,25.04888;121.5082,25.0422;121.5003,25.0332;121.46346,25.01489;121.22175,24.85650;121.1648,24.8025;121.0850,24.7689;121.08892,24.73301;121.09588,24.72297;121.09917,24.72826'; bearings = '' }
+) -PrependCoords $tpeSouthExitCoords -ExtraMeters 260.0 -MinKm 65 -MaxKm 110
+
+$r1820Nb = Build-CombinedPath -LegsSpec @(
+  @{ points = '121.09917,24.72826;121.09588,24.72297;121.08892,24.73301;121.0850,24.7689;121.1648,24.8025;121.22175,24.85650;121.46346,25.01489;121.5003,25.0332;121.5082,25.0422;121.51695,25.05091'; bearings = '' }
+) -AppendCoords $tpeSouthEntryCoords -ExtraMeters 420.0 -MinKm 65 -MaxKm 110
+
+$r1820aSb = Build-CombinedPath -LegsSpec @(
+  @{ points = '121.51639,25.04888;121.5082,25.0422;121.5003,25.0332;121.46346,25.01489;121.22175,24.85650;121.1648,24.8025;121.17575,24.79242;121.0850,24.7689;121.08892,24.73301;121.09588,24.72297;121.09917,24.72826'; bearings = '' }
+) -PrependCoords $tpeSouthExitCoords -ExtraMeters 260.0 -MinKm 65 -MaxKm 115
+
+$r1820aNb = Build-CombinedPath -LegsSpec @(
+  @{ points = '121.09917,24.72826;121.09588,24.72297;121.08892,24.73301;121.0850,24.7689;121.17575,24.79242;121.1648,24.8025;121.22175,24.85650;121.46346,25.01489;121.5003,25.0332;121.5082,25.0422;121.51695,25.05091'; bearings = '' }
+) -AppendCoords $tpeSouthEntryCoords -ExtraMeters 420.0 -MinKm 65 -MaxKm 115
+
+$r1821Sb = Build-CombinedPath -LegsSpec @(
+  @{ points = '121.51639,25.04888;121.5082,25.0422;121.5003,25.0332;121.46346,25.01489;121.26750,24.88345;121.21614,24.86390;121.22175,24.85650;121.1648,24.8025;121.0850,24.7689;121.08892,24.73301;121.09588,24.72297;121.09917,24.72826'; bearings = '' }
+) -PrependCoords $tpeSouthExitCoords -ExtraMeters 260.0 -MinKm 70 -MaxKm 120
+
+$r1821Nb = Build-CombinedPath -LegsSpec @(
+  @{ points = '121.09917,24.72826;121.09588,24.72297;121.08892,24.73301;121.0850,24.7689;121.1648,24.8025;121.22175,24.85650;121.21614,24.86390;121.26750,24.88345;121.46346,25.01489;121.5003,25.0332;121.5082,25.0422;121.51695,25.05091'; bearings = '' }
+) -AppendCoords $tpeSouthEntryCoords -ExtraMeters 420.0 -MinKm 70 -MaxKm 120
+
+Write-Output ("  1820 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r1820Sb.distKm, $r1820Sb.simplified.Count, $r1820Nb.distKm, $r1820Nb.simplified.Count)
+Write-Output ("  1820A SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r1820aSb.distKm, $r1820aSb.simplified.Count, $r1820aNb.distKm, $r1820aNb.simplified.Count)
+Write-Output ("  1821 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r1821Sb.distKm, $r1821Sb.simplified.Count, $r1821Nb.distKm, $r1821Nb.simplified.Count)
+
+# =====================================================================
 # Write all 10 route GeoJSON files
 # =====================================================================
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -465,7 +527,7 @@ $routeDefs = @(
     status      = 'active'
     start_year  = 2013
     end_year    = $null
-    color       = '#0284c7'
+    color       = '#2563eb'
     description = '國光客運 1822 支線，經國道一號轉國道三號茄苳交流道，服務香山轉運站（中華大學）、玄奘大學與元培大學。'
     sb          = $xsSb.simplified
     nb          = $xsNb.simplified
@@ -501,7 +563,7 @@ $routeDefs = @(
     status      = 'active'
     start_year  = 2015
     end_year    = $null
-    color       = '#f59e0b'
+    color       = '#ea580c'
     description = '豪泰客運 2011 固定班次支線，經國道三號茄苳交流道直達香山轉運站（中華大學）、玄奘大學與元培大學（主要為香山往台北北上班次，不繞經陽明交大南大門）。'
     sb          = $xsSb.simplified
     nb          = $xsNb.simplified
@@ -513,7 +575,7 @@ $routeDefs = @(
     status      = 'active'
     start_year  = 2016
     end_year    = $null
-    color       = '#d97706'
+    color       = '#ea580c'
     description = '豪泰客運 2011 校園支線，由臺北轉運站出發經國道一號繞駛陽明交大光復校區南大門，續往香山轉運站（中華大學）、玄奘大學與元培大學。'
     sb          = $r2011cSb.simplified
     nb          = $r2011cNb.simplified
@@ -565,6 +627,54 @@ $routeDefs = @(
     description = '阿羅哈客運曾經營之板橋－新竹國道路線，由板橋轉運站出發經中和站、國道三號轉國道一號新竹交流道、陽明交大、清大至新竹轉運站，已於 2020 年 7 月停駛。'
     sb          = $r3777Sb.simplified
     nb          = $r3777Nb.simplified
+  },
+  @{
+    id          = '2011A'
+    name        = '2011A 台北－新竹（經東光路／監理站，歷史）'
+    operator    = '豪泰客運'
+    status      = 'discontinued'
+    start_year  = 2001
+    end_year    = 2016
+    color       = '#ea580c'
+    description = '豪泰客運 2011 早期市區支線，下新竹交流道後經東光路、自由路新竹監理站與民族路進入新竹站，新竹轉運站啟用後多已併入 2011 主線。'
+    sb          = $r2011aSb.simplified
+    nb          = $r2011aNb.simplified
+  },
+  @{
+    id          = '1820'
+    name        = '1820 台北－龍潭－關西－竹東'
+    operator    = '國光客運'
+    status      = 'active'
+    start_year  = 1995
+    end_year    = $null
+    color       = '#0891b2'
+    description = '國光客運往返臺北與新竹縣竹東之國道三號幹線，經西門、萬華、板橋轉運站、龍潭、關西交流道、芎林至竹東站。'
+    sb          = $r1820Sb.simplified
+    nb          = $r1820Nb.simplified
+  },
+  @{
+    id          = '1820A'
+    name        = '1820A 台北－竹東（經關西市區）'
+    operator    = '國光客運'
+    status      = 'active'
+    start_year  = 2008
+    end_year    = $null
+    color       = '#0891b2'
+    description = '國光客運 1820 繞駛支線，行經關西交流道後繞入關西市區（關西鎮公所）再經芎林往返竹東站。'
+    sb          = $r1820aSb.simplified
+    nb          = $r1820aNb.simplified
+  },
+  @{
+    id          = '1821'
+    name        = '1821 台北－員樹林－竹東'
+    operator    = '國光客運'
+    status      = 'active'
+    start_year  = 1998
+    end_year    = $null
+    color       = '#4f46e5'
+    description = '國光客運臺北－竹東另一條幹線，於大溪交流道下高速公路繞經桃園大溪員樹林後再接龍潭、關西、芎林至竹東站。'
+    sb          = $r1821Sb.simplified
+    nb          = $r1821Nb.simplified
   }
 )
 
@@ -620,4 +730,4 @@ foreach ($stop in $stops) {
 
 $stopsOut = ($stops | ConvertTo-Json -Depth 10) + "`n"
 [System.IO.File]::WriteAllText($stopsPath, $stopsOut, $utf8NoBom)
-Write-Output 'Done! All 10 routes generated and 33 stops snapped.'
+Write-Output ("Done! All {0} routes generated and {1} stops snapped." -f $routeDefs.Count, $stops.Count)
