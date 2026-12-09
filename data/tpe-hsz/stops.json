@@ -2,8 +2,8 @@
     {
         "id":  "tpe-station",
         "name":  "臺北轉運站",
-        "lat":  25.049652,
-        "lng":  121.517805,
+        "lat":  25.04879,
+        "lng":  121.51866,
         "major":  true,
         "directions":  [
                            "southbound",
@@ -41,8 +41,8 @@
     {
         "id":  "tpe-minsheng-cq",
         "name":  "民生重慶路口",
-        "lat":  25.057297,
-        "lng":  121.513662,
+        "lat":  25.057298,
+        "lng":  121.513674,
         "major":  false,
         "directions":  [
                            "northbound"
@@ -57,8 +57,8 @@
     {
         "id":  "tpe-chaoyang",
         "name":  "朝陽公園（鈕釦街）",
-        "lat":  25.055435,
-        "lng":  121.513986,
+        "lat":  25.055439,
+        "lng":  121.514004,
         "major":  false,
         "directions":  [
                            "northbound"
