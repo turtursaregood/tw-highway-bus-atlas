@@ -196,8 +196,8 @@
     {
         "id":  "tpe-cityhall",
         "name":  "市府轉運站",
-        "lat":  25.04024,
-        "lng":  121.56567,
+        "lat":  25.04055,
+        "lng":  121.56518,
         "major":  true,
         "directions":  [
                            "southbound",
@@ -271,7 +271,7 @@
         "id":  "tpe-xinyi-xinsheng",
         "name":  "信義新生路口",
         "lat":  25.033258,
-        "lng":  121.532695,
+        "lng":  121.532696,
         "major":  false,
         "directions":  [
                            "southbound",

@@ -344,20 +344,38 @@ $r1728Nb = Build-CombinedPath -LegsSpec @(
 Write-Output ("  1728 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r1728Sb.distKm, $r1728Sb.simplified.Count, $r1728Nb.distKm, $r1728Nb.simplified.Count)
 
 # =====================================================================
-# 5. 5500 建明／首都客運（歷史停駛：市府轉運站 <-> 忠孝東路/松江路 <-> 圓山交流道/國1 <-> 新竹轉運站）
+# 5. 5500 建明／首都客運（歷史停駛：市府轉運站 <-> 基隆路出口/忠孝東路/松江路 <-> 圓山交流道/國1 <-> 新竹轉運站）
 # =====================================================================
-Write-Output 'Building 5500 (Historical: City Hall -> Zhongxiao E -> Songjiang -> Hsinchu)...'
+Write-Output 'Building 5500 (Historical: City Hall Keelung Rd Exit -> Zhongxiao E -> Songjiang -> Hsinchu)...'
+$cityHallOutCoords = @(
+  @(121.56518, 25.04055),
+  @(121.56512, 25.04070),
+  @(121.56495, 25.04075),
+  @(121.56468, 25.04070),
+  @(121.56454, 25.04057),
+  @(121.56435, 25.04057),
+  @(121.56454, 25.04090),
+  @(121.56465, 25.04120)
+)
+$cityHallInCoords = @(
+  @(121.56458, 25.04110),
+  @(121.56440, 25.04041),
+  @(121.56486, 25.04031),
+  @(121.56513, 25.04043),
+  @(121.56518, 25.04055)
+)
+
 $r5500Sb = Build-CombinedPath -LegsSpec @(
-  @{ points = '121.56514,25.04054;121.54412,25.04173;121.5331,25.0580'; bearings = '270,60;270,60;0,45' },
+  @{ points = '121.56439,25.04120;121.54412,25.04173;121.5331,25.0580'; bearings = '270,45;270,60;0,45' },
   @{ points = '121.5331,25.0580;120.9918,24.7997'; bearings = '0,60;290,60' },
   $hszCityInLeg
-) -AppendCoords $busLaneInCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 95
+) -PrependCoords $cityHallOutCoords -AppendCoords $busLaneInCoords -ExtraMeters 370.0 -MinKm 70 -MaxKm 95
 
 $r5500Nb = Build-CombinedPath -LegsSpec @(
   $hszCityOutLeg,
   @{ points = '120.9990,24.7955;121.5331,25.0580'; bearings = '120,60;180,60' },
-  @{ points = '121.5331,25.0580;121.54412,25.04173;121.56514,25.04054'; bearings = '180,45;90,60;90,60' }
-) -PrependCoords $busLaneOutCoords -ExtraMeters 220.0 -MinKm 70 -MaxKm 95
+  @{ points = '121.5331,25.0580;121.54412,25.04173;121.56434,25.04111'; bearings = '180,45;90,60;90,60' }
+) -PrependCoords $busLaneOutCoords -AppendCoords $cityHallInCoords -ExtraMeters 370.0 -MinKm 70 -MaxKm 95
 
 Write-Output ("  5500 SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $r5500Sb.distKm, $r5500Sb.simplified.Count, $r5500Nb.distKm, $r5500Nb.simplified.Count)
 
