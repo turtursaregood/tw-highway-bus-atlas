@@ -225,9 +225,15 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     `;
   }
 
+  function getBaseRouteNumber(id) {
+    return String(id || '').replace(/[A-Za-z]+$/, '');
+  }
+
   /**
    * Render visible routes with dynamic centered parallel offsets so overlapping
    * freeway segments remain visually distinct without self-intersecting loops.
+   * When >5 routes are visible, routes sharing the same base route number (e.g. 1822/1822A,
+   * 2011/2011B/2011C) share a single offset slot on overlapping segments.
    */
   function renderRoutes(routeFeatures, onRouteSelect, routeDirection = 'southbound') {
     routeLayerGroup.clearLayers();
@@ -235,12 +241,27 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     routeRecords = [];
 
     const count = routeFeatures.length;
-    const spacingPx = count > 6 ? 3.5 : 5;
+    const groupByBase = count > 5;
+    const baseOrder = [];
+    if (groupByBase) {
+      routeFeatures.forEach((f) => {
+        const base = getBaseRouteNumber(f.properties.id);
+        if (!baseOrder.includes(base)) {
+          baseOrder.push(base);
+        }
+      });
+    }
+
+    const slotCount = groupByBase ? baseOrder.length : count;
+    const spacingPx = slotCount > 5 ? 4 : 5;
 
     routeFeatures.forEach((feature, index) => {
       const props = feature.properties;
       const isDiscontinued = props.status === 'discontinued';
-      const offsetPx = count > 1 ? (index - (count - 1) / 2) * spacingPx : 0;
+      const slotIndex = groupByBase
+        ? baseOrder.indexOf(getBaseRouteNumber(props.id))
+        : index;
+      const offsetPx = slotCount > 1 ? (slotIndex - (slotCount - 1) / 2) * spacingPx : 0;
 
       const coords =
         routeDirection === 'northbound' && Array.isArray(props.return_coordinates)
