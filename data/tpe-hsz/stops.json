@@ -301,8 +301,8 @@
     {
         "id":  "ntpc-xiaobitan",
         "name":  "中央新村（捷運小碧潭站）",
-        "lat":  24.97418,
-        "lng":  121.530534,
+        "lat":  24.972163,
+        "lng":  121.529062,
         "major":  false,
         "directions":  [
                            "southbound",
