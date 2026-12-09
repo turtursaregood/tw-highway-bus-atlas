@@ -107,12 +107,12 @@ function Get-OsrmLeg {
 # Verified 4-leg bus corridor path:
 # 台北轉運站 -> 承德路一/二段 -> 民生西路 -> 重慶北路二/三段 -> 台北交流道
 # -> 國道一號 / 五楊高架道路 (中途不下高速公路) -> 新竹交流道
-# -> 光復路二段 -> 公園路 -> 公竹路 -> 南大路 -> 南大路218巷 -> 南大路218巷40弄 (新竹轉運站)
+# -> 光復路二段 -> 公園路(公園站) -> 右轉公竹路 -> 左轉客運車專用道(新竹轉運站)
 $legsSpec = @(
   @{ points = '121.5177,25.0493;121.5178,25.0572'; bearings = '0,45;0,45' },
   @{ points = '121.5176,25.0574;121.5138,25.0573'; bearings = '270,45;270,45' },
   @{ points = '121.5137,25.0576;120.9918,24.7997'; bearings = '0,45;290,60' },
-  @{ points = '120.9918,24.7997;120.9788,24.8020;120.9763,24.7997;120.9755,24.8004;120.9738,24.8012'; bearings = '' }
+  @{ points = '120.9918,24.7997;120.97853,24.80230;120.97539,24.80052;120.97454,24.80166'; bearings = '' }
 )
 
 $combinedRaw = New-Object System.Collections.Generic.List[object]
@@ -130,6 +130,17 @@ foreach ($leg in $legsSpec) {
     $combinedRaw.Add($coords[$i])
   }
 }
+
+# Append exact OSM 客運車專用道 coordinates (way/434337503 + way/832118995, access=no in OSRM)
+$busLaneCoords = @(
+  @(120.97447, 24.80164),
+  @(120.97318, 24.80087),
+  @(120.97268, 24.80070)
+)
+foreach ($pt in $busLaneCoords) {
+  $combinedRaw.Add($pt)
+}
+$totalDistMeters += 220.0
 
 $distKm = [math]::Round($totalDistMeters / 1000.0, 2)
 if ($distKm -lt 70 -or $distKm -gt 85) {
