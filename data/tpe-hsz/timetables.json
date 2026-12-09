@@ -7184,6 +7184,94 @@
                                                                                              }
                                                                              }
                                                           }
-                                       }
+                                       },
+                  "tpe-udn":  {
+                                  "directions":  {
+                                                     "southbound":  {
+                                                                        "label":  "南下往新竹（5500 歷史路線已停駛）",
+                                                                        "weekday":  {
+
+                                                                                    },
+                                                                        "weekend":  {
+
+                                                                                    }
+                                                                    },
+                                                     "northbound":  {
+                                                                        "label":  "北上往台北（5500 歷史路線已停駛）",
+                                                                        "weekday":  {
+
+                                                                                    },
+                                                                        "weekend":  {
+
+                                                                                    }
+                                                                    }
+                                                 }
+                              },
+                  "tpe-apollo":  {
+                                     "directions":  {
+                                                        "southbound":  {
+                                                                           "label":  "南下往新竹（5500 歷史路線已停駛）",
+                                                                           "weekday":  {
+
+                                                                                       },
+                                                                           "weekend":  {
+
+                                                                                       }
+                                                                       },
+                                                        "northbound":  {
+                                                                           "label":  "北上往台北（5500 歷史路線已停駛）",
+                                                                           "weekday":  {
+
+                                                                                       },
+                                                                           "weekend":  {
+
+                                                                                       }
+                                                                       }
+                                                    }
+                                 },
+                  "tpe-ntut":  {
+                                   "directions":  {
+                                                      "southbound":  {
+                                                                         "label":  "南下往新竹（5500 歷史路線已停駛）",
+                                                                         "weekday":  {
+
+                                                                                     },
+                                                                         "weekend":  {
+
+                                                                                     }
+                                                                     },
+                                                      "northbound":  {
+                                                                         "label":  "北上往台北（5500 歷史路線已停駛）",
+                                                                         "weekday":  {
+
+                                                                                     },
+                                                                         "weekend":  {
+
+                                                                                     }
+                                                                     }
+                                                  }
+                               },
+                  "tpe-songjiang-nanjing":  {
+                                                "directions":  {
+                                                                   "southbound":  {
+                                                                                      "label":  "南下往新竹（5500 歷史路線已停駛）",
+                                                                                      "weekday":  {
+
+                                                                                                  },
+                                                                                      "weekend":  {
+
+                                                                                                  }
+                                                                                  },
+                                                                   "northbound":  {
+                                                                                      "label":  "北上往台北（5500 歷史路線已停駛）",
+                                                                                      "weekday":  {
+
+                                                                                                  },
+                                                                                      "weekend":  {
+
+                                                                                                  }
+                                                                                  }
+                                                               }
+                                            }
               }
 }

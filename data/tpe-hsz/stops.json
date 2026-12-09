@@ -209,6 +209,36 @@
         "note":  "5500 歷史路線台北端起訖站（忠孝東路五段／信義商圈）"
     },
     {
+        "id":  "tpe-udn",
+        "name":  "聯合報",
+        "lat":  25.041296,
+        "lng":  121.5618,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "5500"
+                   ],
+        "note":  "5500 歷史路線停靠站（忠孝東路四段／聯合報總部前）"
+    },
+    {
+        "id":  "tpe-apollo",
+        "name":  "阿波羅大廈（捷運忠孝敦化站）",
+        "lat":  25.041543,
+        "lng":  121.551501,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "5500"
+                   ],
+        "note":  "5500 歷史路線停靠站（忠孝東路四段阿波羅大廈）"
+    },
+    {
         "id":  "tpe-zx-fuxing",
         "name":  "捷運忠孝復興站",
         "lat":  25.041681,
@@ -222,6 +252,36 @@
                        "5500"
                    ],
         "note":  "5500 歷史路線忠孝東路沿線停靠站"
+    },
+    {
+        "id":  "tpe-ntut",
+        "name":  "臺北科技大學",
+        "lat":  25.041812,
+        "lng":  121.537238,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "5500"
+                   ],
+        "note":  "5500 歷史路線停靠站（忠孝東路三段／建國南路口，近北科大）"
+    },
+    {
+        "id":  "tpe-songjiang-nanjing",
+        "name":  "捷運松江南京站",
+        "lat":  25.05212,
+        "lng":  121.5331,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "5500"
+                   ],
+        "note":  "5500 歷史路線停靠站（松江路／南京東路口）"
     },
     {
         "id":  "tpe-xingtian",
