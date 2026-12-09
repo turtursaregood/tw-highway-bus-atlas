@@ -1,0 +1,16 @@
+[
+  {
+    "id": "tpe-hsz",
+    "name": "台北 ↔ 新竹",
+    "subtitle": "國道一號北竹走廊",
+    "center": [24.92, 121.25],
+    "zoom": 10,
+    "yearRange": [1990, 2026],
+    "routeFiles": [
+      "1822.geojson",
+      "9003.geojson",
+      "2011.geojson",
+      "5500.geojson"
+    ]
+  }
+]

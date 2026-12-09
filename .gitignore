@@ -1,0 +1,17 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+
+# Environment & Secrets
+.env
+.env.*
+scripts/*secret*
+scripts/*.key
+
+# Python & Node caches
+__pycache__/
+*.pyc
+.venv/
+node_modules/

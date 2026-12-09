@@ -1,0 +1,89 @@
+/* Custom styles for Taiwan Highway Bus Atlas */
+
+#map {
+  outline: none;
+}
+
+/* Mobile bottom drawer collapsed state */
+@media (max-width: 767px) {
+  .drawer-panel.is-collapsed {
+    transform: translateY(calc(100% - 44px));
+  }
+}
+
+/* Smooth custom scrollbar inside sidebar */
+#sidebar-body::-webkit-scrollbar,
+#timetable-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+#sidebar-body::-webkit-scrollbar-thumb,
+#timetable-list::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+.dark #sidebar-body::-webkit-scrollbar-thumb,
+.dark #timetable-list::-webkit-scrollbar-thumb {
+  background-color: rgba(71, 85, 105, 0.7);
+}
+
+/* Range slider styling */
+.atlas-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #cbd5e1;
+}
+
+.dark .atlas-slider {
+  background: #334155;
+}
+
+.atlas-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.atlas-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Leaflet dark mode overrides for popups and controls */
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  background-color: #0f172a;
+  color: #f1f5f9;
+  border: 1px solid #1e293b;
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.75) !important;
+  color: #94a3b8 !important;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #60a5fa !important;
+}
+
+.dark .leaflet-bar a {
+  background-color: #0f172a;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
+.dark .leaflet-bar a:hover {
+  background-color: #1e293b;
+}
