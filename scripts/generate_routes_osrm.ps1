@@ -293,13 +293,13 @@ Write-Output ("  Mainline SB: {0} km ({1} pts) | NB: {2} km ({3} pts)" -f $mainS
 Write-Output 'Building Xiangshan branch (1822A / 2011B)...'
 $xsSb = Build-CombinedPath -LegsSpec (
   $tpeStationOutLegs + @(
-    @{ points = '121.5137,25.0576;121.5139,25.0750;120.9529,24.7555;120.9447,24.7732;120.94075,24.77661'; bearings = '0,45;0,45;;;' }
+    @{ points = '121.5137,25.0576;121.5139,25.0750;120.9529,24.7555;120.94415,24.7749;120.94075,24.77661'; bearings = '0,45;0,45;;;' }
   )
 ) -MinKm 75 -MaxKm 100
 
 $xsNb = Build-CombinedPath -LegsSpec (
   @(
-    @{ points = '120.94075,24.77661;120.9447,24.7732;120.9529,24.7555;121.30511,25.04046;121.5143,25.0541'; bearings = ';;;45,60;180,60' }
+    @{ points = '120.94075,24.77661;120.94415,24.7749;120.9529,24.7555;121.30511,25.04046;121.5143,25.0541'; bearings = ';;;45,60;180,60' }
   ) + $tpeStationInLegs
 ) -MinKm 75 -MaxKm 100
 
@@ -313,13 +313,13 @@ $r2011cSb = Build-CombinedPath -LegsSpec (
   $tpeStationOutLegs + @(
     @{ points = '121.5137,25.0576;120.994731,24.786509'; bearings = '0,45;' },
     $nycuSouthTurnaroundLeg,
-    @{ points = '120.9955,24.7840;120.9529,24.7555;120.9447,24.7732;120.94075,24.77661'; bearings = '90,60;;;' }
+    @{ points = '120.9955,24.7840;120.9529,24.7555;120.94415,24.7749;120.94075,24.77661'; bearings = '90,60;;;' }
   )
 ) -MinKm 75 -MaxKm 105
 
 $r2011cNb = Build-CombinedPath -LegsSpec (
   @(
-    @{ points = '120.94075,24.77661;120.9447,24.7732;120.9529,24.7555;120.994731,24.786509'; bearings = '' },
+    @{ points = '120.94075,24.77661;120.94415,24.7749;120.9529,24.7555;120.994731,24.786509'; bearings = '' },
     $nycuSouthTurnaroundLeg,
     @{ points = '120.9955,24.7840;121.30511,25.04046;121.5143,25.0541'; bearings = '90,60;45,60;180,60' }
   ) + $tpeStationInLegs
