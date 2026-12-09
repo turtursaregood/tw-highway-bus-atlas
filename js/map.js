@@ -3,8 +3,13 @@ const TILE_URLS = {
   dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
 };
 
+const FALLBACK_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
 const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
+const FALLBACK_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 /**
  * Create and manage the Leaflet map, base tile layers, parallel-offset route polylines,
@@ -17,11 +22,57 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     zoomControl: true,
   });
 
-  let tileLayer = L.tileLayer(isDark ? TILE_URLS.dark : TILE_URLS.light, {
-    attribution: TILE_ATTRIBUTION,
-    subdomains: 'abcd',
-    maxZoom: 19,
-  }).addTo(map);
+  const containerEl = map.getContainer();
+  let tileLayer = null;
+  let currentDark = isDark;
+
+  function createTileLayer(dark, useFallback = false) {
+    const url = useFallback ? FALLBACK_TILE_URL : dark ? TILE_URLS.dark : TILE_URLS.light;
+    const options = {
+      attribution: useFallback ? FALLBACK_ATTRIBUTION : TILE_ATTRIBUTION,
+      maxZoom: 19,
+    };
+    if (!useFallback) {
+      options.subdomains = 'abcd';
+    }
+
+    containerEl.classList.toggle('osm-dark-fallback', useFallback && dark);
+
+    const layer = L.tileLayer(url, options);
+    if (!useFallback) {
+      let tileLoaded = false;
+      let tileErrors = 0;
+
+      layer.on('tileload', () => {
+        tileLoaded = true;
+      });
+
+      layer.on('tileerror', () => {
+        if (tileLoaded) return;
+        tileErrors += 1;
+        if (tileErrors >= 3 && tileLayer === layer) {
+          console.warn('CartoDB tiles failed to load; falling back to OpenStreetMap tiles.');
+          map.removeLayer(layer);
+          tileLayer = createTileLayer(currentDark, true).addTo(map);
+          tileLayer.bringToBack();
+        }
+      });
+    }
+
+    return layer;
+  }
+
+  tileLayer = createTileLayer(isDark).addTo(map);
+
+  // Re-measure map container after Tailwind CDN async styles settle or container resizes
+  requestAnimationFrame(() => map.invalidateSize());
+  setTimeout(() => map.invalidateSize(), 250);
+  if (typeof ResizeObserver !== 'undefined') {
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    resizeObserver.observe(containerEl);
+  }
 
   const routeLayerGroup = L.layerGroup().addTo(map);
   const stopLayerGroup = L.layerGroup().addTo(map);
@@ -30,15 +81,11 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
   const stopLayersById = new Map();
 
   function setTheme(dark) {
-    const nextUrl = dark ? TILE_URLS.dark : TILE_URLS.light;
+    currentDark = dark;
     if (tileLayer) {
       map.removeLayer(tileLayer);
     }
-    tileLayer = L.tileLayer(nextUrl, {
-      attribution: TILE_ATTRIBUTION,
-      subdomains: 'abcd',
-      maxZoom: 19,
-    }).addTo(map);
+    tileLayer = createTileLayer(dark).addTo(map);
     tileLayer.bringToBack();
   }
 
