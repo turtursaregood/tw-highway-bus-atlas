@@ -26,8 +26,12 @@ main {
   max-height: none !important;
 }
 
-.dark .osm-dark-fallback .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+.atlas-basemap-light .leaflet-tile-pane {
+  filter: grayscale(100%) brightness(1.06) contrast(0.92);
+}
+
+.atlas-basemap-dark .leaflet-tile-pane {
+  filter: grayscale(100%) invert(100%) brightness(0.92) contrast(0.95);
 }
 
 /* Mobile bottom drawer collapsed state */

@@ -1,15 +1,10 @@
-const TILE_URLS = {
-  light: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-  dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-};
-
-const FALLBACK_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-
-const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
-
-const FALLBACK_ATTRIBUTION =
+const PRIMARY_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const PRIMARY_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+const FALLBACK_TILE_URL =
+  'https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}';
+const FALLBACK_ATTRIBUTION = '&copy; 內政部國土測繪中心';
 
 /**
  * Create and manage the Leaflet map, base tile layers, parallel-offset route polylines,
@@ -24,19 +19,18 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
 
   const containerEl = map.getContainer();
   let tileLayer = null;
-  let currentDark = isDark;
 
-  function createTileLayer(dark, useFallback = false) {
-    const url = useFallback ? FALLBACK_TILE_URL : dark ? TILE_URLS.dark : TILE_URLS.light;
+  function applyBasemapThemeClass(dark) {
+    containerEl.classList.toggle('atlas-basemap-dark', dark);
+    containerEl.classList.toggle('atlas-basemap-light', !dark);
+  }
+
+  function createTileLayer(useFallback = false) {
+    const url = useFallback ? FALLBACK_TILE_URL : PRIMARY_TILE_URL;
     const options = {
-      attribution: useFallback ? FALLBACK_ATTRIBUTION : TILE_ATTRIBUTION,
-      maxZoom: 19,
+      attribution: useFallback ? FALLBACK_ATTRIBUTION : PRIMARY_ATTRIBUTION,
+      maxZoom: useFallback ? 18 : 19,
     };
-    if (!useFallback) {
-      options.subdomains = 'abcd';
-    }
-
-    containerEl.classList.toggle('osm-dark-fallback', useFallback && dark);
 
     const layer = L.tileLayer(url, options);
     if (!useFallback) {
@@ -51,9 +45,9 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
         if (tileLoaded) return;
         tileErrors += 1;
         if (tileErrors >= 3 && tileLayer === layer) {
-          console.warn('CartoDB tiles failed to load; falling back to OpenStreetMap tiles.');
+          console.warn('OpenStreetMap tiles failed to load; falling back to NLSC EMAP tiles.');
           map.removeLayer(layer);
-          tileLayer = createTileLayer(currentDark, true).addTo(map);
+          tileLayer = createTileLayer(true).addTo(map);
           tileLayer.bringToBack();
         }
       });
@@ -62,7 +56,8 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     return layer;
   }
 
-  tileLayer = createTileLayer(isDark).addTo(map);
+  applyBasemapThemeClass(isDark);
+  tileLayer = createTileLayer(false).addTo(map);
 
   // Re-measure map container after Tailwind CDN async styles settle or container resizes
   requestAnimationFrame(() => map.invalidateSize());
@@ -81,12 +76,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
   const stopLayersById = new Map();
 
   function setTheme(dark) {
-    currentDark = dark;
-    if (tileLayer) {
-      map.removeLayer(tileLayer);
-    }
-    tileLayer = createTileLayer(dark).addTo(map);
-    tileLayer.bringToBack();
+    applyBasemapThemeClass(dark);
   }
 
   function setView(nextCenter, nextZoom) {

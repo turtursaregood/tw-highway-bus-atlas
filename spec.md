@@ -12,8 +12,7 @@
 - **前端基礎**：HTML5 + Tailwind CSS (CDN 或 Vite) + Vanilla JS（保持輕量好部署）。
 - **地圖引擎**：Leaflet.js（搭配 `Leaflet.PolylineOffset` 處理國道重疊路段平行偏移）。
 - **底圖圖磚**：
-  - 淺色模式：`CartoDB Positron` (`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png`)
-  - 深色模式：`CartoDB Dark Matter` (`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png`)
+  - 主圖磚：`OpenStreetMap` (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`)，搭配 CSS 灰階／反相濾鏡呈現極簡日／夜底圖（因 CARTO 圖磚目前已需 API Key，故改用免金鑰之 OSM 圖磚並以國土測繪中心 `wmts.nlsc.gov.tw` 作為備援）。
 
 ## 3. 預期資料夾結構
 - `index.html`：主頁面（桌面版左側控制與時刻表欄＋右側全螢幕地圖；手機版全螢幕地圖＋底部抽屜）。
