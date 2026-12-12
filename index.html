@@ -141,29 +141,6 @@
             </div>
           </div>
 
-          <!-- Route Direction Toggle -->
-          <div>
-            <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              路線方向（去程／返程）
-            </span>
-            <div class="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
-              <button
-                type="button"
-                data-route-dir="southbound"
-                class="route-dir-btn rounded-md py-1.5 text-xs font-medium transition"
-              >
-                去程（往新竹）
-              </button>
-              <button
-                type="button"
-                data-route-dir="northbound"
-                class="route-dir-btn rounded-md py-1.5 text-xs font-medium transition"
-              >
-                返程（往台北）
-              </button>
-            </div>
-          </div>
-
           <!-- Timeline Slider -->
           <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-800/50">
             <div class="flex items-center justify-between gap-2">
@@ -215,7 +192,7 @@
           <div>
             <div class="mb-2 flex items-center justify-between gap-2">
               <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                路線清單（點擊聚焦地圖）
+                路線清單（點選查看說明）
               </h2>
               <button
                 id="toggle-all-routes-btn"
@@ -300,26 +277,46 @@
       <div id="map" class="h-full w-full bg-slate-200 dark:bg-slate-900"></div>
 
       <!-- Top-Right Map Toolbar -->
-      <div class="pointer-events-none absolute right-3 top-3 z-[900] flex items-center gap-2">
-        <button
-          id="stop-labels-toggle"
-          type="button"
-          class="pointer-events-auto flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-md backdrop-blur transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:hover:bg-slate-800"
-          aria-pressed="true"
-          aria-label="顯示或隱藏地圖站名"
+      <div class="pointer-events-none absolute right-3 top-3 z-[900] flex max-w-[calc(100%-4rem)] flex-wrap items-center justify-end gap-2">
+        <div
+          role="group"
+          aria-label="地圖路線方向"
+          class="pointer-events-auto flex shrink-0 rounded-full border border-slate-200 bg-white/95 p-1 shadow-md backdrop-blur dark:border-slate-700 dark:bg-slate-900/95"
         >
-          <span aria-hidden="true">🏷️</span>
-          <span id="stop-labels-text">站名：開</span>
-        </button>
-        <button
-          id="theme-toggle"
-          type="button"
-          class="pointer-events-auto flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-md backdrop-blur transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:hover:bg-slate-800"
-          aria-label="切換日夜模式"
-        >
-          <span id="theme-icon" aria-hidden="true">🌙</span>
-          <span id="theme-label">深色底圖</span>
-        </button>
+          <button
+            type="button"
+            data-route-dir="southbound"
+            aria-pressed="true"
+            class="route-dir-btn"
+          >去程（往新竹）</button>
+          <button
+            type="button"
+            data-route-dir="northbound"
+            aria-pressed="false"
+            class="route-dir-btn"
+          >返程（往台北）</button>
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
+          <button
+            id="stop-labels-toggle"
+            type="button"
+            class="pointer-events-auto flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-md backdrop-blur transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:hover:bg-slate-800"
+            aria-pressed="true"
+            aria-label="顯示或隱藏地圖站名"
+          >
+            <span aria-hidden="true">🏷️</span>
+            <span id="stop-labels-text">站名：開</span>
+          </button>
+          <button
+            id="theme-toggle"
+            type="button"
+            class="pointer-events-auto flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-md backdrop-blur transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:hover:bg-slate-800"
+            aria-label="切換日夜模式"
+          >
+            <span id="theme-icon" aria-hidden="true">🌙</span>
+            <span id="theme-label">深色底圖</span>
+          </button>
+        </div>
       </div>
     </main>
   </div>

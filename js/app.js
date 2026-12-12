@@ -110,9 +110,7 @@ function renderStatusButtons() {
 function renderRouteDirButtons() {
   el.routeDirBtns.forEach((btn) => {
     const isActive = btn.dataset.routeDir === state.routeDirection;
-    btn.className = isActive
-      ? 'route-dir-btn rounded-md bg-white py-1.5 text-xs font-semibold text-slate-900 shadow-sm transition dark:bg-slate-700 dark:text-white'
-      : 'route-dir-btn rounded-md py-1.5 text-xs font-medium text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200';
+    btn.setAttribute('aria-pressed', String(isActive));
   });
 }
 
@@ -157,6 +155,14 @@ function renderTimelineControls() {
     : 'rounded-md bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300';
 }
 
+function showRouteDescription(routeId) {
+  el.routeList.querySelectorAll('[data-route-id]').forEach((button) => {
+    const expanded = button.dataset.routeId === routeId;
+    button.setAttribute('aria-expanded', String(expanded));
+    document.getElementById(button.getAttribute('aria-controls')).hidden = !expanded;
+  });
+}
+
 function renderRouteList(filteredRoutes, mapVisibleCount) {
   el.visibleRouteCount.textContent = `地圖顯示 ${mapVisibleCount} / ${filteredRoutes.length} 條`;
   const hasRoutes = filteredRoutes.length > 0;
@@ -185,9 +191,7 @@ function renderRouteList(filteredRoutes, mapVisibleCount) {
       : `${props.start_year} – 營運中`;
 
     const card = document.createElement('div');
-    card.role = 'button';
-    card.tabIndex = 0;
-    card.className = `w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-blue-400 hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/70 dark:hover:border-blue-500 ${
+    card.className = `relative rounded-xl border border-slate-200 bg-white transition hover:border-blue-400 hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/70 dark:hover:border-blue-500 ${
       isVisible ? '' : 'opacity-55'
     }`;
 
@@ -196,40 +200,42 @@ function renderRouteList(filteredRoutes, mapVisibleCount) {
       : `background-color: ${props.color}; height: 3px;`;
 
     card.innerHTML = `
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex min-w-0 items-center gap-2">
-          <input
-            type="checkbox"
-            class="route-visibility-checkbox h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700"
-            ${isVisible ? 'checked' : ''}
-            aria-label="顯示或隱藏 ${props.name}"
-          />
-          <span class="inline-block w-5 shrink-0" style="${lineStyle}"></span>
-          <span class="truncate text-sm font-bold text-slate-900 dark:text-white">${props.name}</span>
-        </div>
-        <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-          isDiscontinued
-            ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300'
-            : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
-        }">
-          ${isDiscontinued ? '歷史停駛' : '現行營運'}
+      <input
+        type="checkbox"
+        class="route-visibility-checkbox absolute left-3 top-3.5 h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700"
+        ${isVisible ? 'checked' : ''}
+        aria-label="顯示或隱藏 ${props.name}"
+      />
+      <button type="button" class="group block w-full rounded-xl p-3 pl-9 text-left"
+        data-route-id="${props.id}" aria-expanded="false" aria-controls="description-${props.id}">
+        <span class="flex items-center justify-between gap-2">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="inline-block w-5 shrink-0" style="${lineStyle}"></span>
+            <span class="truncate text-sm font-bold text-slate-900 dark:text-white">${props.name}</span>
+          </span>
+          <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+            isDiscontinued
+              ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300'
+              : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+          }">
+            ${isDiscontinued ? '歷史停駛' : '現行營運'}
+          </span>
         </span>
-      </div>
-      <div class="mt-1.5 flex items-center justify-between pl-6 text-[11px] text-slate-500 dark:text-slate-400">
-        <span>業者：${props.operator}</span>
-        <span class="tabular-nums">${years}</span>
-      </div>
-      <p class="mt-1 line-clamp-2 pl-6 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+        <span class="mt-1.5 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <span>業者：${props.operator}</span>
+          <span class="ml-auto tabular-nums">${years}</span>
+          <svg aria-hidden="true" class="h-4 w-4 shrink-0 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 16 16" fill="none">
+            <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </button>
+      <p id="description-${props.id}" hidden class="pb-3 pl-9 pr-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
         ${props.description || ''}
       </p>
     `;
 
     const checkbox = card.querySelector('.route-visibility-checkbox');
-    checkbox.addEventListener('click', (e) => {
-      e.stopPropagation();
-    });
     checkbox.addEventListener('change', (e) => {
-      e.stopPropagation();
       if (e.target.checked) {
         state.hiddenRouteIds.delete(props.id);
       } else {
@@ -238,17 +244,14 @@ function renderRouteList(filteredRoutes, mapVisibleCount) {
       refreshRoutesAndMap();
     });
 
-    card.addEventListener('click', () => {
-      if (isVisible) {
+    const button = card.querySelector('button');
+    button.addEventListener('click', () => {
+      const expand = button.getAttribute('aria-expanded') !== 'true';
+      if (expand && isVisible) {
         busMap.focusRoute(props.id);
-      }
-    });
-    card.addEventListener('keydown', (e) => {
-      if ((e.key === 'Enter' || e.key === ' ') && e.target === card) {
-        e.preventDefault();
-        if (isVisible) {
-          busMap.focusRoute(props.id);
-        }
+      } else {
+        busMap.closeRoutePopup();
+        showRouteDescription(expand ? props.id : null);
       }
     });
 
@@ -326,13 +329,7 @@ function refreshRoutesAndMap() {
   renderTimelineControls();
   renderRouteList(filteredRoutes, mapVisibleRoutes.length);
 
-  busMap.renderRoutes(
-    mapVisibleRoutes,
-    () => {
-      // Popup opens automatically on map click
-    },
-    state.routeDirection
-  );
+  busMap.renderRoutes(mapVisibleRoutes, showRouteDescription, state.routeDirection);
   busMap.renderStops(
     getStopsForRouteDirection(mapVisibleRoutes),
     state.selectedStopId,

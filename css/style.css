@@ -34,8 +34,34 @@ main {
   filter: grayscale(100%) invert(100%) brightness(0.92) contrast(0.95);
 }
 
-/* Mobile bottom drawer collapsed state */
+.route-dir-btn {
+  border-radius: 9999px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.dark .route-dir-btn {
+  color: #cbd5e1;
+}
+
+.route-dir-btn:hover {
+  background: rgb(148 163 184 / 15%);
+}
+
+.route-dir-btn[aria-pressed="true"] {
+  background: #2563eb;
+  color: white;
+}
+
+/* Keep the direction control above the drawer in landscape, too. */
 @media (max-width: 767px) {
+  #sidebar {
+    max-height: min(82vh, 100dvh - 60px);
+  }
+
   .drawer-panel.is-collapsed {
     transform: translateY(calc(100% - 44px));
   }

@@ -392,9 +392,9 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
       polyline.on('mouseout', () => {
         polyline.setStyle({ weight: 4, opacity: isDiscontinued ? 0.78 : 0.92 });
       });
-      polyline.on('click', () => {
-        if (onRouteSelect) onRouteSelect(props.id);
-      });
+      // Both the route list and a map click can open the same popup.
+      polyline.on('popupopen', () => onRouteSelect?.(props.id));
+      polyline.on('popupclose', () => onRouteSelect?.(null));
 
       routeLayersById.set(props.id, polyline);
       routeRecords.push({ polyline, rawLatLngs, groupKey });
@@ -480,6 +480,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     renderRoutes,
     renderStops,
     focusRoute,
+    closeRoutePopup: () => map.closePopup(),
     focusStop,
     invalidateSize,
   };
