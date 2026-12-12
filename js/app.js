@@ -22,7 +22,8 @@ const state = {
   dayType: 'weekday',
   enabledRouteIds: new Set(),
   hiddenRouteIds: new Set(),
-  showStopLabels: true,
+  stopLabelMode: 'auto',
+  visibleRouteIds: new Set(),
   mobileDrawerOpen: true,
 };
 
@@ -81,9 +82,9 @@ function applyTheme(dark, persist = false) {
 }
 
 function renderStopLabelsToggle() {
-  el.stopLabelsText.textContent = state.showStopLabels ? '站名：開' : '站名：關';
-  el.stopLabelsToggle.setAttribute('aria-pressed', String(state.showStopLabels));
-  el.stopLabelsToggle.classList.toggle('opacity-60', !state.showStopLabels);
+  const label = { auto: '自動', all: '全部', off: '關閉' }[state.stopLabelMode];
+  el.stopLabelsText.textContent = '站名：' + label;
+  el.stopLabelsToggle.classList.toggle('opacity-60', state.stopLabelMode === 'off');
 }
 
 function getFilteredRoutes() {
@@ -117,15 +118,11 @@ function renderRouteDirButtons() {
   });
 }
 
-function getStopsForRouteDirection(visibleRoutes = null) {
-  const visibleIds = visibleRoutes
-    ? new Set(visibleRoutes.map((f) => f.properties.id))
-    : null;
+function getStopsForRouteDirection() {
   const stops = state.stops.filter((s) => {
     const dirOk = !Array.isArray(s.directions) || s.directions.includes(state.routeDirection);
     if (!dirOk) return false;
-    if (!visibleIds) return true;
-    return !Array.isArray(s.routes) || s.routes.some((rId) => visibleIds.has(rId));
+    return !Array.isArray(s.routes) || s.routes.some((rId) => state.visibleRouteIds.has(rId));
   });
   return stops.map((stop) => {
     if (state.useYearFilter && stop.terminalHistory) {
@@ -288,10 +285,20 @@ function renderDirectionAndDayButtons() {
   });
 }
 
-function updateStopMetadata() {
+function updateStopNote() {
   const stop = state.stops.find((s) => s.id === state.selectedStopId);
-  el.stopSelect.value = state.selectedStopId || '';
   el.stopNote.textContent = stop?.note || '';
+  if (!stop?.passThrough || !stop.directions.includes(state.routeDirection)) return;
+  const serving = stop.routes.filter((id) => state.visibleRouteIds.has(id));
+  const passing = stop.passThrough.filter((id) => state.visibleRouteIds.has(id));
+  if (serving.length && passing.length) {
+    el.stopNote.textContent += `。地圖上停靠的路線為 ${serving.join('、')}，${passing.join('、')} 經過但不停靠。`;
+  }
+}
+
+function updateStopMetadata() {
+  el.stopSelect.value = state.selectedStopId || '';
+  updateStopNote();
 
   // Auto-pick a direction that actually has schedules for terminal stops
   const stopDirs = state.timetables?.stops?.[state.selectedStopId]?.directions;
@@ -342,9 +349,11 @@ function refreshRoutesAndMap() {
   renderTimelineControls();
   renderRouteList(filteredRoutes, mapVisibleRoutes.length);
 
-  const stops = getStopsForRouteDirection(mapVisibleRoutes);
+  state.visibleRouteIds = new Set(mapVisibleRoutes.map((route) => route.properties.id));
+  const stops = getStopsForRouteDirection();
+  updateStopNote();
   busMap.renderRoutes(mapVisibleRoutes, showRouteDescription, state.routeDirection, stops);
-  busMap.renderStops(stops, state.selectedStopId, handleStopSelected);
+  busMap.renderStops(stops, state.selectedStopId, handleStopSelected, state.visibleRouteIds);
 }
 
 function handleStopSelected(stopId) {
@@ -353,14 +362,7 @@ function handleStopSelected(stopId) {
   updateStopMetadata();
   renderTabs();
   refreshTimetable();
-  const visibleRoutes = getFilteredRoutes().filter(
-    (feature) => !state.hiddenRouteIds.has(feature.properties.id)
-  );
-  busMap.renderStops(
-    getStopsForRouteDirection(visibleRoutes),
-    state.selectedStopId,
-    handleStopSelected
-  );
+  busMap.renderStops(getStopsForRouteDirection(), stopId, handleStopSelected, state.visibleRouteIds);
   busMap.focusStop(stopId);
 
   if (!state.mobileDrawerOpen) {
@@ -469,11 +471,9 @@ function bindEvents() {
   });
 
   el.stopLabelsToggle.addEventListener('click', () => {
-    state.showStopLabels = !state.showStopLabels;
+    state.stopLabelMode = { auto: 'all', all: 'off', off: 'auto' }[state.stopLabelMode];
     renderStopLabelsToggle();
-    if (busMap) {
-      busMap.setShowStopLabels(state.showStopLabels);
-    }
+    busMap.setStopLabelMode(state.stopLabelMode);
   });
 
   if (window.matchMedia) {

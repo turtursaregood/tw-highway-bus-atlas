@@ -30,9 +30,9 @@ main {
   filter: grayscale(100%) brightness(1.06) contrast(0.92);
 }
 
-@media (max-width: 405px), (min-width: 768px) and (max-width: 790px) {
+@media (max-width: 425px), (min-width: 768px) and (max-width: 810px) {
   .map-tools button {
-    padding-inline: 0.5rem;
+    padding-inline: 0.375rem;
   }
   .map-tools button [aria-hidden] {
     display: none;
@@ -157,6 +157,10 @@ main {
 }
 
 /* Stop name labels */
+.auto-label {
+  visibility: hidden;
+}
+
 .leaflet-tooltip.stop-label {
   background: rgba(255, 255, 255, 0.94);
   color: #0f172a;

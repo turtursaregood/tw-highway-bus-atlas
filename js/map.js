@@ -97,7 +97,9 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
   let routeRecords = [];
   let stopRecords = [];
   let stopSelectHandler = null;
-  let showStopLabels = true;
+  let labelMode = 'auto';
+  let hoveredMarker = null;
+  let layoutFrame = null;
 
   /**
    * Project polyline coordinates and decimate sub-threshold segments at the current zoom.
@@ -297,32 +299,88 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     });
   }
 
-  function updateStopTooltips() {
-    const showAll = map.getZoom() >= 13;
-    stopRecords.forEach(({ marker, stop, isSelected }) => {
-      const shouldPermanent = showStopLabels && Boolean(stop.major || isSelected || showAll);
-      const existing = marker.getTooltip();
-      if (existing && existing.options.permanent === shouldPermanent) {
-        return;
-      }
-      marker.unbindTooltip();
-      marker.bindTooltip(stop.name, {
-        permanent: shouldPermanent,
-        direction: 'top',
-        offset: [0, -8],
-        className: 'stop-label',
-      });
+  function scheduleLabels() {
+    if (layoutFrame !== null) return;
+    layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = null;
+      if (labelMode === 'auto') placeLabels();
     });
   }
 
-  function setShowStopLabels(visible) {
-    showStopLabels = Boolean(visible);
+  function placeLabels() {
+    const size = map.getSize();
+    const occupied = [];
+    const bounds = containerEl.getBoundingClientRect();
+    for (const control of containerEl.parentElement.querySelectorAll('[role="group"], .map-tools, .leaflet-control')) {
+      const rect = control.getBoundingClientRect();
+      occupied.push([rect.left - bounds.left, rect.top - bounds.top, rect.right - bounds.left, rect.bottom - bounds.top]);
+    }
+
+    // Read sizes before changing any styles. Leaflet centres each label on its marker.
+    const labels = [];
+    for (const { marker, isSelected, stop, terminal } of stopRecords) {
+      const el = marker.getTooltip().getElement();
+      if (!el) continue;
+      const { x, y } = map.latLngToContainerPoint(marker.getLatLng());
+      const r = marker.getRadius() + 2;
+      occupied.push([x - r, y - r, x + r, y + r]);
+      const rank = marker === hoveredMarker ? 4 : isSelected ? 3 : terminal ? 2 : stop.major ? 1 : 0;
+      labels.push({ el, x, y, rank, gap: r + 5, w: el.offsetWidth, h: el.offsetHeight });
+    }
+
+    const markerLimit = occupied.length;
+    labels.sort((a, b) => b.rank - a.rank);
+    for (const { el, x, y, rank, gap, w, h } of labels) {
+      let visible = false;
+      if (x >= 0 && x <= size.x && y >= 0 && y <= size.y && (rank || map.getZoom() >= 13)) {
+        const dx = Math.ceil(w / 2) + gap;
+        const dy = Math.ceil(h / 2) + gap;
+        const choices = [[dx, 0], [-dx, 0], [0, -dy], [0, dy]];
+        // In a dense cluster allow the active label to cover a dot, never another label.
+        if (rank >= 3) {
+          const shift = Math.max(w / 2 + 3 - x, Math.min(0, size.x - w / 2 - 3 - x));
+          choices.push([shift, -dy, true], [shift, dy, true]);
+        }
+        for (const [ox, oy, force] of choices) {
+          const left = x + ox - w / 2, top = y + oy - h / 2;
+          const right = left + w, bottom = top + h;
+          if (left < 2 || top < 2 || right > size.x - 2 || bottom > size.y - 2) continue;
+          if (occupied.some(([l, t, r, b], index) =>
+            (!force || index >= markerLimit) && left < r + 3 && right > l - 3 && top < b + 3 && bottom > t - 3
+          )) continue;
+          occupied.push([left, top, right, bottom]);
+          el.style.translate = `${ox}px ${oy}px`;
+          visible = true;
+          break;
+        }
+      }
+      el.style.visibility = visible ? 'visible' : 'hidden';
+    }
+  }
+
+  function updateStopTooltips() {
+    stopRecords.forEach(({ marker, stop }) => {
+      marker.unbindTooltip();
+      marker.bindTooltip(stop.name, {
+        permanent: labelMode !== 'off',
+        direction: labelMode === 'auto' ? 'center' : 'top',
+        offset: labelMode === 'auto' ? [0, 0] : [0, -8],
+        className: labelMode === 'auto' ? 'stop-label auto-label' : 'stop-label',
+      });
+    });
+    scheduleLabels();
+  }
+
+  function setStopLabelMode(mode) {
+    labelMode = mode;
     updateStopTooltips();
   }
 
-  map.on('zoomend', () => {
-    updateAllRouteOffsets();
-    updateStopTooltips();
+  map.on('zoomend', updateAllRouteOffsets);
+  map.on('moveend resize', scheduleLabels);
+  // Leaflet keeps fading tooltips in the DOM briefly after a filter change.
+  map.on('tooltipclose', ({ tooltip }) => {
+    if (tooltip.options.permanent) tooltip.getElement().style.visibility = 'hidden';
   });
 
   function setTheme(dark) {
@@ -431,14 +489,16 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
   /**
    * Render stop markers on top of routes and highlight the currently selected stop.
    */
-  function renderStops(stops, activeStopId, onStopSelect) {
+  function renderStops(stops, activeStopId, onStopSelect, visibleIds) {
+    const partial = (stop) => stop.passThrough?.some((id) => visibleIds.has(id)) ?? false;
     // Nearby years often have identical stops. Reuse their layers only when
     // the data, draw order, selection and click handler are all unchanged.
     if (
       stopSelectHandler === onStopSelect &&
       stops.length === stopRecords.length &&
       stopRecords.every(
-        ({ stop, isSelected }, i) => stop === stops[i] && isSelected === (stop.id === activeStopId)
+        (rec, i) => rec.stop === stops[i] && rec.isSelected === (rec.stop.id === activeStopId)
+          && rec.partial === partial(rec.stop)
       )
     ) {
       // A redraw normally dismisses transient hover and focus labels.
@@ -451,28 +511,42 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     }
 
     stopSelectHandler = onStopSelect;
+    hoveredMarker = null;
     stopLayerGroup.clearLayers();
     stopLayersById.clear();
     stopRecords = [];
 
+    const ends = routeRecords.flatMap(({ rawLatLngs }) =>
+      rawLatLngs.length ? [rawLatLngs[0], rawLatLngs[rawLatLngs.length - 1]] : []
+    );
     stops.forEach((stop) => {
       const isSelected = stop.id === activeStopId;
+      const isPartial = partial(stop);
       const marker = L.circleMarker([stop.lat, stop.lng], {
         pane: 'stopsPane',
         radius: isSelected ? 8 : stop.major ? 7 : 5.5,
         color: isSelected ? '#1d4ed8' : '#0f172a',
         weight: isSelected ? 3 : 2,
-        fillColor: isSelected ? '#60a5fa' : '#ffffff',
+        fillColor: isPartial ? '#94a3b8' : isSelected ? '#60a5fa' : '#ffffff',
         fillOpacity: 1,
       });
 
+      marker.on('mouseover', () => {
+        hoveredMarker = marker;
+        scheduleLabels();
+      });
+      marker.on('mouseout', () => {
+        hoveredMarker = null;
+        scheduleLabels();
+      });
       marker.on('click', () => {
         if (onStopSelect) onStopSelect(stop.id);
       });
 
       marker.addTo(stopLayerGroup);
       stopLayersById.set(stop.id, marker);
-      stopRecords.push({ marker, stop, isSelected });
+      const terminal = ends.some((end) => map.distance(end, marker.getLatLng()) < 50);
+      stopRecords.push({ marker, stop, isSelected, terminal, partial: isPartial });
     });
 
     updateStopTooltips();
@@ -500,7 +574,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     setTheme,
     setRoadsOnly,
     setView,
-    setShowStopLabels,
+    setStopLabelMode,
     renderRoutes,
     renderStops,
     focusRoute,
