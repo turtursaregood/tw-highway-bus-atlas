@@ -79,22 +79,23 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
   const stopLayersById = new Map();
   let routeRecords = [];
   let stopRecords = [];
+  let stopSelectHandler = null;
   let showStopLabels = true;
 
   /**
    * Project polyline coordinates and decimate sub-threshold segments at the current zoom.
    */
   function projectAndDecimate(latLngs, minSegPx = 6) {
-    const projected = latLngs.map((ll) => map.latLngToLayerPoint(ll));
-    if (projected.length < 2) return projected;
-
-    const pts = [projected[0]];
-    for (let i = 1; i < projected.length - 1; i++) {
-      if (projected[i].distanceTo(pts[pts.length - 1]) >= minSegPx) {
-        pts.push(projected[i]);
+    if (!latLngs.length) return [];
+    const pts = [map.latLngToLayerPoint(latLngs[0])];
+    if (latLngs.length === 1) return pts;
+    for (let i = 1; i < latLngs.length - 1; i++) {
+      const point = map.latLngToLayerPoint(latLngs[i]);
+      if (point.distanceTo(pts[pts.length - 1]) >= minSegPx) {
+        pts.push(point);
       }
     }
-    const lastProjected = projected[projected.length - 1];
+    const lastProjected = map.latLngToLayerPoint(latLngs[latLngs.length - 1]);
     if (pts.length === 1 || lastProjected.distanceTo(pts[pts.length - 1]) > 0.5) {
       pts.push(lastProjected);
     }
@@ -173,13 +174,11 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
     const CELL = 18;
     const STEP_PX = 10;
     const globalOrder = new Map();
-    const projectedList = [];
 
     routeRecords.forEach((rec) => {
       if (!globalOrder.has(rec.groupKey)) {
         globalOrder.set(rec.groupKey, globalOrder.size);
       }
-      projectedList.push(projectAndDecimate(rec.rawLatLngs, 6));
     });
 
     if (globalOrder.size <= 1) {
@@ -189,21 +188,46 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
       return;
     }
 
+    // Only vertices need offsets. Index their cells first, then send each sample
+    // to nearby vertices instead of allocating cells along long empty segments.
+    const projectedList = routeRecords.map((rec) => projectAndDecimate(rec.rawLatLngs));
     const grid = new Map();
-    const addCell = (cx, cy, groupKey) => {
-      const key = `${cx},${cy}`;
-      let set = grid.get(key);
-      if (!set) {
-        set = new Set();
-        grid.set(key, set);
+    for (const pts of projectedList) {
+      for (const p of pts) {
+        const cx = Math.floor(p.x / CELL);
+        const cy = Math.floor(p.y / CELL);
+        let column = grid.get(cx);
+        if (!column) {
+          column = new Map();
+          grid.set(cx, column);
+        }
+        if (!column.has(cy)) column.set(cy, new Set());
       }
-      set.add(groupKey);
-    };
+    }
 
     routeRecords.forEach((rec, idx) => {
       const pts = projectedList[idx];
+      const order = globalOrder.get(rec.groupKey);
+      let lastX = null;
+      let lastY = null;
+
+      function addSample(x, y) {
+        const cx = Math.floor(x / CELL);
+        const cy = Math.floor(y / CELL);
+        if (cx === lastX && cy === lastY) return;
+        lastX = cx;
+        lastY = cy;
+        for (let col = cx - 1; col <= cx + 1; col++) {
+          const column = grid.get(col);
+          if (!column) continue;
+          for (let row = cy - 1; row <= cy + 1; row++) {
+            column.get(row)?.add(order);
+          }
+        }
+      }
+
       for (let i = 0; i < pts.length; i++) {
-        addCell(Math.floor(pts[i].x / CELL), Math.floor(pts[i].y / CELL), rec.groupKey);
+        addSample(pts[i].x, pts[i].y);
         if (i < pts.length - 1) {
           const dist = pts[i].distanceTo(pts[i + 1]);
           const steps = Math.floor(dist / STEP_PX);
@@ -211,7 +235,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
             const t = s / steps;
             const x = pts[i].x + (pts[i + 1].x - pts[i].x) * t;
             const y = pts[i].y + (pts[i + 1].y - pts[i].y) * t;
-            addCell(Math.floor(x / CELL), Math.floor(y / CELL), rec.groupKey);
+            addSample(x, y);
           }
         }
       }
@@ -219,29 +243,26 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
 
     routeRecords.forEach((rec, idx) => {
       const pts = projectedList[idx];
-      if (pts.length < 2) return;
+      if (pts.length < 2) {
+        rec.polyline.setLatLngs(rec.rawLatLngs);
+        return;
+      }
 
+      const order = globalOrder.get(rec.groupKey);
       let offsets = pts.map((p) => {
         const cx = Math.floor(p.x / CELL);
         const cy = Math.floor(p.y / CELL);
-        const localGroups = new Set();
-        for (let dx = -1; dx <= 1; dx++) {
-          for (let dy = -1; dy <= 1; dy++) {
-            const cell = grid.get(`${cx + dx},${cy + dy}`);
-            if (cell) {
-              cell.forEach((gk) => localGroups.add(gk));
-            }
-          }
-        }
+        const localGroups = grid.get(cx).get(cy);
         if (localGroups.size <= 1) return 0;
 
-        const sorted = Array.from(localGroups).sort(
-          (a, b) => globalOrder.get(a) - globalOrder.get(b)
-        );
-        const localIdx = sorted.indexOf(rec.groupKey);
-        if (localIdx === -1) return 0;
-        const spacing = sorted.length > 5 ? 4 : 4.5;
-        return (localIdx - (sorted.length - 1) / 2) * spacing;
+        // Each vertex contributes its own group. Count earlier groups to get
+        // the same slot as sorting by global order, without sorting per point.
+        let localIdx = 0;
+        for (const other of localGroups) {
+          if (other < order) localIdx++;
+        }
+        const spacing = localGroups.size > 5 ? 4 : 4.5;
+        return (localIdx - (localGroups.size - 1) / 2) * spacing;
       });
 
       // Smooth offset transitions where corridors merge or diverge
@@ -354,7 +375,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
       // GeoJSON coordinates are [lng, lat]; Leaflet requires [lat, lng].
       const rawLatLngs = coords.map(([lng, lat]) => [lat, lng]);
 
-      const polyline = L.polyline(rawLatLngs, {
+      const polyline = L.polyline([], {
         color: props.color || '#2563eb',
         weight: 4,
         opacity: isDiscontinued ? 0.78 : 0.92,
@@ -375,18 +396,38 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
         if (onRouteSelect) onRouteSelect(props.id);
       });
 
-      polyline.addTo(routeLayerGroup);
       routeLayersById.set(props.id, polyline);
       routeRecords.push({ polyline, rawLatLngs, groupKey });
     });
 
+    // Attach only the final geometry so Leaflet draws each route once.
     updateAllRouteOffsets();
+    routeRecords.forEach(({ polyline }) => polyline.addTo(routeLayerGroup));
   }
 
   /**
    * Render stop markers on top of routes and highlight the currently selected stop.
    */
   function renderStops(stops, activeStopId, onStopSelect) {
+    // Nearby years often have identical stops. Reuse their layers only when
+    // the data, draw order, selection and click handler are all unchanged.
+    if (
+      stopSelectHandler === onStopSelect &&
+      stops.length === stopRecords.length &&
+      stopRecords.every(
+        ({ stop, isSelected }, i) => stop === stops[i] && isSelected === (stop.id === activeStopId)
+      )
+    ) {
+      // A redraw normally dismisses transient hover and focus labels.
+      for (const { marker } of stopRecords) {
+        if (marker.isTooltipOpen() && !marker.getTooltip().options.permanent) {
+          marker.closeTooltip();
+        }
+      }
+      return;
+    }
+
+    stopSelectHandler = onStopSelect;
     stopLayerGroup.clearLayers();
     stopLayersById.clear();
     stopRecords = [];
