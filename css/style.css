@@ -26,8 +26,20 @@ main {
   max-height: none !important;
 }
 
-.atlas-basemap-light .leaflet-tile-pane {
+.atlas-basemap-light:not(.atlas-roads) .leaflet-tile-pane {
   filter: grayscale(100%) brightness(1.06) contrast(0.92);
+}
+
+@media (max-width: 405px), (min-width: 768px) and (max-width: 790px) {
+  .map-tools button {
+    padding-inline: 0.5rem;
+  }
+  .map-tools button [aria-hidden] {
+    display: none;
+  }
+  .map-tools {
+    gap: 0.25rem;
+  }
 }
 
 .atlas-basemap-dark .leaflet-tile-pane {
@@ -59,7 +71,7 @@ main {
 /* Keep the direction control above the drawer in landscape, too. */
 @media (max-width: 767px) {
   #sidebar {
-    max-height: min(82vh, 100dvh - 60px);
+    max-height: min(82vh, 100dvh - 102px);
   }
 
   .drawer-panel.is-collapsed {

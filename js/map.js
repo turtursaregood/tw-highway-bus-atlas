@@ -44,7 +44,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
       layer.on('tileerror', () => {
         if (tileLoaded) return;
         tileErrors += 1;
-        if (tileErrors >= 3 && tileLayer === layer) {
+        if (tileErrors >= 3 && tileLayer === layer && map.hasLayer(layer)) {
           console.warn('OpenStreetMap tiles failed to load; falling back to NLSC EMAP tiles.');
           map.removeLayer(layer);
           tileLayer = createTileLayer(true).addTo(map);
@@ -58,6 +58,23 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
 
   applyBasemapThemeClass(isDark);
   tileLayer = createTileLayer(false).addTo(map);
+  let roads = null;
+
+  async function setRoadsOnly(enabled) {
+    if (enabled) {
+      const { addRoadLayer } = await import('./roads.js');
+      roads = await addRoadLayer(map);
+      // Leaflet otherwise loses its zoom limit when the raster layer is removed.
+      map.setMaxZoom(19);
+      map.removeLayer(tileLayer);
+    } else if (roads) {
+      tileLayer.addTo(map);
+      map.setMaxZoom(undefined);
+      map.removeLayer(roads);
+      roads = null;
+    }
+    containerEl.classList.toggle('atlas-roads', enabled);
+  }
 
   // Re-measure map container after Tailwind CDN async styles settle or container resizes
   requestAnimationFrame(() => map.invalidateSize());
@@ -481,6 +498,7 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
 
   return {
     setTheme,
+    setRoadsOnly,
     setView,
     setShowStopLabels,
     renderRoutes,

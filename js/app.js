@@ -2,6 +2,7 @@ import { createBusMap } from './map.js';
 import { renderTimetableUI } from './timetable.js';
 
 const THEME_STORAGE_KEY = 'tw-bus-atlas-theme';
+const BASEMAP_STORAGE_KEY = 'tw-bus-atlas-basemap';
 
 const state = {
   isDark: document.documentElement.classList.contains('dark'),
@@ -60,6 +61,8 @@ const el = {
   stopLabelsToggle: document.getElementById('stop-labels-toggle'),
   stopLabelsText: document.getElementById('stop-labels-text'),
   themeToggle: document.getElementById('theme-toggle'),
+  basemap: document.getElementById('basemap-select'),
+  basemapStatus: document.getElementById('basemap-status'),
   themeIcon: document.getElementById('theme-icon'),
   themeLabel: document.getElementById('theme-label'),
 };
@@ -436,7 +439,31 @@ async function loadCorridor(corridor) {
   refreshTimetable();
 }
 
+async function changeBasemap(mode) {
+  el.basemap.value = mode;
+  el.basemap.disabled = true;
+  el.basemapStatus.textContent = mode === 'roads' ? '載入道路底圖中…' : '';
+  try {
+    await busMap.setRoadsOnly(mode === 'roads');
+    el.basemapStatus.textContent = '';
+  } catch (err) {
+    console.warn('Road basemap unavailable', err);
+    el.basemap.value = 'osm';
+    el.basemapStatus.textContent = '道路底圖無法載入，已保留完整底圖';
+  } finally {
+    el.basemap.disabled = false;
+  }
+  localStorage.setItem(BASEMAP_STORAGE_KEY, el.basemap.value);
+}
+
 function bindEvents() {
+  el.basemap.addEventListener('change', () => changeBasemap(el.basemap.value));
+  if (localStorage.getItem(BASEMAP_STORAGE_KEY) === 'roads') {
+    changeBasemap('roads');
+  } else {
+    el.basemap.disabled = false;
+  }
+
   el.themeToggle.addEventListener('click', () => {
     applyTheme(!state.isDark, true);
   });
