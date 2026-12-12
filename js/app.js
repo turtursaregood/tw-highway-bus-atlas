@@ -118,11 +118,21 @@ function getStopsForRouteDirection(visibleRoutes = null) {
   const visibleIds = visibleRoutes
     ? new Set(visibleRoutes.map((f) => f.properties.id))
     : null;
-  return state.stops.filter((s) => {
+  const stops = state.stops.filter((s) => {
     const dirOk = !Array.isArray(s.directions) || s.directions.includes(state.routeDirection);
     if (!dirOk) return false;
     if (!visibleIds) return true;
     return !Array.isArray(s.routes) || s.routes.some((rId) => visibleIds.has(rId));
+  });
+  return stops.map((stop) => {
+    if (state.useYearFilter && stop.terminalHistory) {
+      return stop.terminalHistory.find(
+        ({ from, to }) => from <= state.selectedYear && state.selectedYear <= to
+      ) || stop;
+    }
+    return state.routeDirection === 'northbound' && stop.northboundPosition
+      ? stop.northboundPosition
+      : stop;
   });
 }
 
@@ -329,12 +339,9 @@ function refreshRoutesAndMap() {
   renderTimelineControls();
   renderRouteList(filteredRoutes, mapVisibleRoutes.length);
 
-  busMap.renderRoutes(mapVisibleRoutes, showRouteDescription, state.routeDirection);
-  busMap.renderStops(
-    getStopsForRouteDirection(mapVisibleRoutes),
-    state.selectedStopId,
-    handleStopSelected
-  );
+  const stops = getStopsForRouteDirection(mapVisibleRoutes);
+  busMap.renderRoutes(mapVisibleRoutes, showRouteDescription, state.routeDirection, stops);
+  busMap.renderStops(stops, state.selectedStopId, handleStopSelected);
 }
 
 function handleStopSelected(stopId) {
@@ -397,7 +404,15 @@ async function loadCorridor(corridor) {
 
   state.routes = routes;
   state.routesById = new Map(routes.map((r) => [r.properties.id, r]));
-  state.stops = stops;
+  // Resolve alternate positions once so repeated filters can reuse marker objects.
+  state.stops = stops.map((stop) => {
+    const { terminalHistory, northboundPosition, ...base } = stop;
+    return {
+      ...base,
+      northboundPosition: northboundPosition && { ...base, ...northboundPosition },
+      terminalHistory: terminalHistory?.map((site) => ({ ...base, ...site, historicalTerminal: true })),
+    };
+  });
   state.timetables = timetables;
   state.hiddenRouteIds.clear();
   state.enabledRouteIds = new Set(

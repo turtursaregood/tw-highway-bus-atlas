@@ -24,6 +24,25 @@
         "note":  "台北端主要起訖站（承德路一段／京站轉運站）"
     },
     {
+        "id":  "tpe-zhonghua-n",
+        "name":  "中華路北站",
+        "lat":  25.045663,
+        "lng":  121.509248,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1820",
+                       "1820A",
+                       "1821"
+                   ],
+        "note":  "中華路一段。",
+        "fixedPosition":  true,
+        "northboundPosition":  {"lat":25.045787,"lng":121.509434}
+    },
+    {
         "id":  "tpe-ximen",
         "name":  "捷運西門站",
         "lat":  25.042191,
@@ -39,6 +58,23 @@
                        "1821"
                    ],
         "note":  "1820／1821 中華路一段沿線停靠站（捷運西門站）"
+    },
+    {
+        "id":  "tpe-xiaonanmen",
+        "name":  "小南門",
+        "lat":  25.03777,
+        "lng":  121.50685,
+        "major":  false,
+        "directions":  [
+                           "southbound"
+                       ],
+        "routes":  [
+                       "1820",
+                       "1820A",
+                       "1821"
+                   ],
+        "note":  "國光客運往竹東方向停靠。",
+        "fixedPosition":  true
     },
     {
         "id":  "tpe-wanhua",
@@ -343,8 +379,8 @@
     {
         "id":  "tpe-renai-dunhua",
         "name":  "仁愛敦化路口",
-        "lat":  25.03795,
-        "lng":  121.547369,
+        "lat":  25.038,
+        "lng":  121.54755,
         "major":  true,
         "directions":  [
                            "southbound",
@@ -353,13 +389,15 @@
         "routes":  [
                        "1728"
                    ],
-        "note":  "亞聯客運 1728 台北端起訖站（仁愛圓環）"
+        "note":  "亞聯客運 1728 台北端起訖站（仁愛圓環）",
+        "fixedPosition":  true,
+        "northboundPosition":  {"lat":25.03777,"lng":121.54764}
     },
     {
         "id":  "tpe-renai-fuxing",
         "name":  "仁愛復興路口（福華飯店）",
-        "lat":  25.03779,
-        "lng":  121.5435,
+        "lat":  25.03797,
+        "lng":  121.54399,
         "major":  false,
         "directions":  [
                            "southbound"
@@ -367,13 +405,89 @@
         "routes":  [
                        "1728"
                    ],
-        "note":  "亞聯客運 1728 仁愛路四段單邊上車站（近福華飯店）"
+        "note":  "亞聯客運 1728 仁愛路四段單邊上車站（近福華飯店）",
+        "fixedPosition":  true
+    },
+    {
+        "id":  "tpe-daan",
+        "name":  "仁愛大安路口（仁愛醫院）",
+        "lat":  25.03781,
+        "lng":  121.54592,
+        "major":  false,
+        "directions":  [
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 往仁愛敦化路口方向停靠。",
+        "fixedPosition":  true
+    },
+    {
+        "id":  "tpe-jianguo-2",
+        "name":  "仁愛建國路口二",
+        "lat":  25.03789,
+        "lng":  121.54115,
+        "major":  false,
+        "directions":  [
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 往仁愛敦化路口方向停靠。",
+        "fixedPosition":  true
+    },
+    {
+        "id":  "tpe-jianguo-1",
+        "name":  "仁愛建國路口一",
+        "lat":  25.03802,
+        "lng":  121.53695,
+        "major":  false,
+        "directions":  [
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 往仁愛敦化路口方向停靠。",
+        "fixedPosition":  true
+    },
+    {
+        "id":  "tpe-xingan",
+        "name":  "幸安國小",
+        "lat":  25.03798,
+        "lng":  121.53462,
+        "major":  false,
+        "directions":  [
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 往仁愛敦化路口方向停靠。",
+        "fixedPosition":  true
+    },
+    {
+        "id":  "tpe-longan",
+        "name":  "龍安國小（公務人力發展學院）",
+        "lat":  25.02521,
+        "lng":  121.53491,
+        "major":  false,
+        "directions":  [
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1728"
+                   ],
+        "note":  "亞聯客運 1728 往仁愛敦化路口方向停靠。",
+        "fixedPosition":  true
     },
     {
         "id":  "tpe-xinyi-xinsheng",
         "name":  "信義新生路口",
-        "lat":  25.033258,
-        "lng":  121.532696,
+        "lat":  25.033787,
+        "lng":  121.532615,
         "major":  false,
         "directions":  [
                            "southbound",
@@ -382,13 +496,15 @@
         "routes":  [
                        "1728"
                    ],
-        "note":  "亞聯客運 1728 新生南路一段／信義路口（近大安森林公園）"
+        "note":  "亞聯客運 1728 新生南路一段／信義路口（近大安森林公園）",
+        "fixedPosition":  true,
+        "northboundPosition":  {"lat":25.03333,"lng":121.53289}
     },
     {
         "id":  "tpe-jinhua-xinsheng",
         "name":  "金華新生路口",
-        "lat":  25.030779,
-        "lng":  121.53358,
+        "lat":  25.03074,
+        "lng":  121.53354,
         "major":  false,
         "directions":  [
                            "southbound",
@@ -397,28 +513,30 @@
         "routes":  [
                        "1728"
                    ],
-        "note":  "亞聯客運 1728 新生南路二段／金華街口"
+        "note":  "亞聯客運 1728 新生南路二段／金華街口",
+        "fixedPosition":  true,
+        "northboundPosition":  {"lat":25.03051,"lng":121.53389}
     },
     {
         "id":  "tpe-heping-xinsheng",
         "name":  "和平新生路口",
-        "lat":  25.026356,
-        "lng":  121.534836,
+        "lat":  25.026117,
+        "lng":  121.534808,
         "major":  false,
         "directions":  [
-                           "southbound",
-                           "northbound"
+                           "southbound"
                        ],
         "routes":  [
                        "1728"
                    ],
-        "note":  "亞聯客運 1728 新生南路／和平東路口（近大安森林公園南側）"
+        "note":  "亞聯客運 1728 新生南路／和平東路口（近大安森林公園南側）",
+        "fixedPosition":  true
     },
     {
         "id":  "tpe-ntu",
         "name":  "臺大",
-        "lat":  25.016624,
-        "lng":  121.532303,
+        "lat":  25.018228,
+        "lng":  121.53351,
         "major":  false,
         "directions":  [
                            "southbound",
@@ -427,13 +545,15 @@
         "routes":  [
                        "1728"
                    ],
-        "note":  "亞聯客運 1728 臺灣大學新生南路側門站"
+        "note":  "亞聯客運 1728 臺灣大學新生南路側門站",
+        "fixedPosition":  true,
+        "northboundPosition":  {"lat":25.017861,"lng":121.533649}
     },
     {
         "id":  "tpe-gongguan",
         "name":  "捷運公館站",
-        "lat":  25.015106,
-        "lng":  121.533872,
+        "lat":  25.01432,
+        "lng":  121.53471,
         "major":  true,
         "directions":  [
                            "southbound",
@@ -442,7 +562,9 @@
         "routes":  [
                        "1728"
                    ],
-        "note":  "亞聯客運 1728 羅斯福路四段／台大公館主要轉乘站"
+        "note":  "亞聯客運 1728 羅斯福路四段／台大公館主要轉乘站",
+        "fixedPosition":  true,
+        "northboundPosition":  {"lat":25.01309,"lng":121.53612}
     },
     {
         "id":  "tpe-ntnu-branch",
@@ -537,8 +659,27 @@
     {
         "id":  "ntpc-banqiao",
         "name":  "板橋轉運站",
-        "lat":  25.014962,
-        "lng":  121.463352,
+        "lat":  25.01551,
+        "lng":  121.46511,
+        "major":  true,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1820",
+                       "1820A",
+                       "1821"
+                   ],
+        "note":  "國光客運往竹東於新北板橋轉運站上車，往台北的下車站位不同。",
+        "fixedPosition":  true,
+        "northboundPosition":  {"lat":25.01484,"lng":121.46328}
+    },
+    {
+        "id":  "ntpc-banqiao-old",
+        "name":  "板橋客運站（歷史）",
+        "lat":  25.01474,
+        "lng":  121.46457,
         "major":  true,
         "directions":  [
                            "southbound",
@@ -546,12 +687,15 @@
                        ],
         "routes":  [
                        "1653",
-                       "3777",
-                       "1820",
-                       "1820A",
-                       "1821"
+                       "3777"
                    ],
-        "note":  "統聯 1653 與阿羅哈 3777 歷史路線新北端起訖站（板橋車站）"
+        "note":  "站區概略位置。2013 年 12 月 16 日遷至新站路對面、縣民大道旁，2020 年 5 月 12 日再遷至站前路口。不限年份時顯示兩線共用的第一處臨時站。",
+        "fixedPosition":  true,
+        "terminalHistory":  [
+                                {"from":2005,"to":2013,"lat":25.01544,"lng":121.46504,"name":"板橋客運站（舊站）"},
+                                {"from":2014,"to":2019,"lat":25.01474,"lng":121.46457,"name":"板橋客運臨時站（縣民大道）"},
+                                {"from":2020,"to":2020,"lat":25.01569,"lng":121.46394,"name":"板橋客運臨時站（站前路）"}
+                            ]
     },
     {
         "id":  "ntpc-zhonghe",
@@ -602,8 +746,8 @@
     {
         "id":  "tyn-longtan",
         "name":  "龍潭轉運站",
-        "lat":  24.856747,
-        "lng":  121.221585,
+        "lat":  24.857289,
+        "lng":  121.221533,
         "major":  true,
         "directions":  [
                            "southbound",
@@ -615,10 +759,29 @@
                        "1820A",
                        "1821"
                    ],
-        "note":  "國道三號龍潭交流道旁主要中繼轉乘站（亞聯 1728／歷史統聯 1653）"
+        "note":  "龍潭交流道旁，國光客運與亞聯客運停靠。",
+        "fixedPosition":  true
     },
     {
         "id":  "tyn-longtan-old",
+        "name":  "龍潭中正路",
+        "lat":  24.868043,
+        "lng":  121.215573,
+        "major":  false,
+        "directions":  [
+                           "southbound",
+                           "northbound"
+                       ],
+        "routes":  [
+                       "1820",
+                       "1820A",
+                       "1821"
+                   ],
+        "note":  "國光客運 1820、1820A 往竹東先停龍潭轉運站，再停中正路。1821 往竹東的停靠順序相反，位於對向站牌。",
+        "fixedPosition":  true
+    },
+    {
+        "id":  "tyn-longtan-1653",
         "name":  "龍潭站（舊中正路站）",
         "lat":  24.863759,
         "lng":  121.216202,
@@ -628,12 +791,10 @@
                            "northbound"
                        ],
         "routes":  [
-                       "1653",
-                       "1820",
-                       "1820A",
-                       "1821"
+                       "1653"
                    ],
-        "note":  "1653 歷史路線停靠站（龍潭中正路國光客運舊站）"
+        "note":  "統聯 1653 歷史站位。",
+        "fixedPosition":  true
     },
     {
         "id":  "hsz-guanxi",

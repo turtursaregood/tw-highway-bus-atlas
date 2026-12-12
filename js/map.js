@@ -355,12 +355,13 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
    * When >5 routes are visible, routes sharing the same base route number (e.g. 1822/1822A,
    * 2011/2011B/2011C) share a single offset slot on overlapping segments.
    */
-  function renderRoutes(routeFeatures, onRouteSelect, routeDirection = 'southbound') {
+  function renderRoutes(routeFeatures, onRouteSelect, routeDirection = 'southbound', stops = []) {
     routeLayerGroup.clearLayers();
     routeLayersById.clear();
     routeRecords = [];
 
     const groupByBase = routeFeatures.length > 5;
+    const terminals = stops.filter((stop) => stop.historicalTerminal);
 
     routeFeatures.forEach((feature) => {
       const props = feature.properties;
@@ -374,6 +375,11 @@ export function createBusMap(containerId, { center, zoom, isDark }) {
 
       // GeoJSON coordinates are [lng, lat]; Leaflet requires [lat, lng].
       const rawLatLngs = coords.map(([lng, lat]) => [lat, lng]);
+      const terminal = terminals.find((stop) => stop.routes.includes(props.id));
+      if (terminal && rawLatLngs.length) {
+        const index = routeDirection === 'northbound' ? rawLatLngs.length - 1 : 0;
+        rawLatLngs[index] = [terminal.lat, terminal.lng];
+      }
 
       const polyline = L.polyline([], {
         color: props.color || '#2563eb',

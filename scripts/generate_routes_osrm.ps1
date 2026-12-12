@@ -678,9 +678,43 @@ $routeDefs = @(
   }
 )
 
+# Car routing skips bus lanes and terminal detours. Replace only the sections
+# between verified anchors, and fail before writing files if OSRM has drifted.
+function Find-RouteAnchor {
+  param([array]$Line, [array]$Point)
+  $best = [double]::PositiveInfinity
+  $index = -1
+  for ($i = 0; $i -lt $Line.Count; $i++) {
+    $dx = ($Line[$i][0] - $Point[0]) * 101000
+    $dy = ($Line[$i][1] - $Point[1]) * 111320
+    $distanceSq = $dx * $dx + $dy * $dy
+    if ($distanceSq -lt $best) {
+      $best = $distanceSq
+      $index = $i
+    }
+  }
+  if ($best -gt 50 * 50) { throw "Route anchor not found within 50m: $Point" }
+  return $index
+}
+
+$sections = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'route_sections.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $routesById = @{}
 foreach ($rd in $routeDefs) {
   $routesById[$rd.id] = $rd
+}
+foreach ($section in $sections) {
+  foreach ($id in $section.routes) {
+    $rd = $routesById[$id]
+    $dir = $section.direction
+    $line = $rd[$dir]
+    $first = if ($null -eq $section.from) { 0 } else { Find-RouteAnchor $line $section.from }
+    $last = if ($null -eq $section.to) { $line.Count - 1 } else { Find-RouteAnchor $line $section.to }
+    if ($last -le $first) { throw "Invalid anchor order: $id $($section.name)" }
+    $rd[$dir] = @($line | Select-Object -First $first) + $section.coordinates + @($line | Select-Object -Skip ($last + 1))
+  }
+}
+
+foreach ($rd in $routeDefs) {
   $filePath = Join-Path $routesDir "$($rd.id).geojson"
 
   $feature = [ordered]@{
@@ -713,6 +747,8 @@ $stopsPath = Join-Path $repoRoot 'data\tpe-hsz\stops.json'
 $stops = [System.IO.File]::ReadAllText($stopsPath, $utf8NoBom) | ConvertFrom-Json
 
 foreach ($stop in $stops) {
+  # Surveyed stop positions need not lie on the road centreline.
+  if ($stop.fixedPosition) { continue }
   $dirs = @($stop.directions)
   $useNb = ($dirs.Count -eq 1 -and $dirs[0] -eq 'northbound')
   $firstRouteId = $stop.routes[0]
